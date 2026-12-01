@@ -674,10 +674,13 @@ iniciarSesion(async (perfil) => {
     // Tipos de formato que tiene: rol + adicionales (sql/30); sin el sql/30, solo los del rol
     let { data: mf, error: sinSql30 } = await db.rpc("mis_formatos");
     if (sinSql30) mf = ((await db.from("rol_formatos").select("formato").eq("rol", perfil.rol)).data ?? []).map((r) => r.formato);
-    tiposPermitidos = soloSeguridad ? ["ATS", "PT"] : (mf ?? []).map((x) => x === "PERMISO" ? "PT" : x);
+    // OT y OS siempre: cualquiera puede ser solicitante o responsable de una, aunque no las llene (la base ya lo
+    // permite: sql/5, 7 y 31). ATS y Permiso, si los tiene; SST los ve todos (sql/20)
+    const llena = soloSeguridad ? ["ATS", "PT"] : (mf ?? []).map((x) => x === "PERMISO" ? "PT" : x);
+    tiposPermitidos = Object.keys(DEF).filter((t) => t === "OT" || t === "OS" || llena.includes(t));
     f.formato.querySelectorAll("option").forEach((op) => { if (op.value && !tiposPermitidos.includes(op.value)) op.remove(); });
     document.querySelector("#vistaLista .page-head p").textContent = soloSeguridad
-      ? "Todos los ATS y permisos de trabajo de alto riesgo de la planta, para hacer seguimiento."
+      ? "Sus órdenes (como solicitante o responsable) y todos los ATS y permisos de trabajo de alto riesgo de la planta."
       : "Los formatos que usted registró o en los que es responsable o solicitante.";
   }
   if (!seguimiento || desdeBandeja) {
