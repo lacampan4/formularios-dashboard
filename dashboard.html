@@ -22,7 +22,27 @@
   <main id="vistaAuth" class="auth"></main>
 
   <!-- Dashboard de Confiabilidad Operacional: la plantilla la pinta dashboard.js con las órdenes de Supabase -->
-  <main id="vistaApp" class="hidden"><div id="dc-root">Cargando dashboard…</div></main>
+  <main id="vistaApp" class="hidden"><div id="dc-root">
+    <!-- Mientras llegan las órdenes: la misma cabecera del dashboard y bloques con la forma de sus tarjetas.
+         Al pintar, el dashboard la reemplaza (shadow DOM); estado() la usa también para error y sin órdenes. -->
+    <div class="dc-espera" aria-busy="true">
+      <div class="dc-espera-cab">
+        <img src="logo-dashboard.png" alt="La Campana · Servicios de Acero" class="dc-espera-logo">
+        <div><h1>CONFIABILIDAD OPERACIONAL</h1><p class="dc-espera-sub">Control de fallas, disponibilidad y tiempos de recuperación</p></div>
+      </div>
+      <div class="dc-espera-aviso" role="status" id="dcEstado">
+        <span class="dc-espera-giro" aria-hidden="true"></span>
+        <div><b id="dcEstadoTitulo">Cargando las órdenes…</b><span id="dcEstadoTexto">Calculando disponibilidad, fallas y tiempos de reparación.</span></div>
+        <button type="button" class="btn btn-red" id="dcReintentar" hidden>Reintentar</button>
+      </div>
+      <div class="dc-espera-bloques" aria-hidden="true">
+        <div class="dc-hueso dc-hueso-filtros"></div>
+        <div class="dc-hueso dc-hueso-resumen"></div>
+        <div class="dc-hueso-kpis"><div class="dc-hueso"></div><div class="dc-hueso"></div><div class="dc-hueso"></div><div class="dc-hueso"></div></div>
+        <div class="dc-hueso dc-hueso-alto"></div>
+      </div>
+    </div>
+  </div></main>
 <script type="text/x-dc-template" id="dc-tpl"><div style="background: radial-gradient(1200px 600px at 85% -10%, rgba(225,6,0,.05), transparent 60%), #f1f2f4; color: #14161a; font-family: 'Archivo', system-ui, sans-serif; min-height: 100vh; box-sizing: border-box">
 <div class="m-pagina" style="max-width: 1400px; margin: 0 auto; padding: 24px 24px 80px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
 

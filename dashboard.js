@@ -695,6 +695,16 @@ function iniciarMotor(raw) {
 // Fecha y hora de Colombia como "AAAA-MM-DD HH:MM", el formato que espera data()
 const hora = (f) => f ? new Date(f).toLocaleString("sv-SE", { timeZone: "America/Bogota" }).slice(0, 16) : null;
 
+// Aviso en la pantalla de espera (dashboard.html): error o sin órdenes, con el mismo diseño
+function estado(titulo, texto, reintentar) {
+  $("dcEstado").closest(".dc-espera").setAttribute("aria-busy", "false");
+  $("dcEstado").classList.add(reintentar ? "error" : "vacio");
+  $("dcEstadoTitulo").textContent = titulo;
+  $("dcEstadoTexto").textContent = texto;
+  $("dcReintentar").hidden = !reintentar;
+}
+$("dcReintentar").onclick = () => location.reload();
+
 async function cargar() {
   // shortcut: trae todas las órdenes (la evolución mes a mes va desde la primera); paginar si pasan de 10.000
   const [ot, os, us] = await Promise.all([
@@ -706,8 +716,8 @@ async function cargar() {
     db.from("usuarios").select("id, nombre, frente, encargo"),
   ]);
   const error = ot.error || os.error || us.error;
-  if (error) return $("dc-root").textContent = "No se pudieron cargar las órdenes: " + error.message;
-  if (!ot.data.length && !os.data.length) return $("dc-root").textContent = "Todavía no hay órdenes registradas.";
+  if (error) return estado("No se pudieron cargar las órdenes", error.message + ". Revise la conexión e intente de nuevo.", true);
+  if (!ot.data.length && !os.data.length) return estado("Todavía no hay órdenes", "El dashboard se llena solo cuando se registren órdenes de trabajo o de suministro.");
   // "Nombre (Frente · Se encarga de)": de ahí saca data() el área de cada persona
   const nombres = new Map(us.data.map((u) => [u.id, quien(u)]));
   const n = (id) => nombres.get(id) ?? "";
