@@ -203,7 +203,8 @@ const VISTA = {
       datoHtml("Permisos de trabajo", enlaces("PT", o.permisos_trabajo, (x) => x.numero)))) +
     // OT anteriores a la bandeja: se siguen viendo sus firmas
     (o.autorizado_por || o.entregado_por || o.recibido_por ? bloque(5, "firma", "Firmas (formato anterior)", firmas(o)) : "") +
-    obs(o, "ot") +
+    // Observaciones en su propia sección (sql/53), como las demás tarjetas del detalle
+    (obs(o, "ot") ? bloque(o.autorizado_por || o.entregado_por || o.recibido_por ? 6 : 5, "lista", "Observaciones", obs(o, "ot")) : "") +
     // El responsable la pone En proceso cuando empieza a trabajarla (sql/47_ot_en_proceso.sql)
     (trabaja(o) ? `<div class="acciones no-imprimir"><span></span>${o.estado === "Abierta" ? `<button type="button" class="btn btn-sec" id="btnEnProceso"
       data-ot="${o.id}" data-numero="${esc(o.numero)}">Poner en proceso</button>` : ""}<a class="btn btn-red btn-ico" href="registro.html?ot=${o.id}" target="_top">

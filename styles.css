@@ -319,3 +319,44 @@ label.btn.cargando { opacity: .6; pointer-events: none; }
   .menu-maq { overscroll-behavior: contain; }
   .menu-maq button { min-height: 44px; align-items: center; font-size: 16px; } /* tamaño para el dedo */
 }
+
+/* ================= CELULAR MÁS CÓMODO ================= */
+@media (max-width: 700px) {
+  /* El encabezado rojo se va al bajar: arriba queda espacio para el formato (el menú sigue abajo) */
+  .topbar { position: static; }
+  .topbar-inner { padding: 6px 12px; }
+  .user-box { font-size: 12px; }
+  .user-box .btn-white { min-height: 36px; padding: 4px 12px; }
+  /* Pestañas de formato en una sola fila que se desliza */
+  .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -12px 14px; padding: 0 12px; scroll-snap-type: x proximity; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: none; white-space: nowrap; min-height: 40px; padding: 8px 14px; scroll-snap-align: start; }
+  /* Título de la página más compacto */
+  .page-head { gap: 10px; margin-bottom: 12px; flex-wrap: nowrap; align-items: flex-start; }
+  .page-head .ico-lg { display: none; }
+  .page-head p { font-size: 13px; line-height: 1.4; }
+  .page-head:has(.no-orden) { flex-wrap: wrap; }
+  .no-orden { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; }
+  .no-orden b { display: inline; }
+  /* Botones de acción más compactos: caben en una línea y nunca salen de la pantalla */
+  .acciones .btn { min-width: 0; font-size: 14px; padding-inline: 12px; line-height: 1.25; }
+  .formato > .acciones .btn-ico { gap: 6px; }
+  /* Detalle: los botones de abajo, uno debajo del otro a lo ancho; arriba, Imprimir solo con su ícono */
+  #detalle .acciones { flex-direction: column; align-items: stretch; }
+  #detalle .acciones > span:empty { display: none; }
+  #detalle .acciones .btn { width: 100%; justify-content: center; }
+  #btnImprimir { flex: none; font-size: 0; gap: 0; padding: 10px 14px; }
+  #btnImprimir .ico svg { width: 20px; height: 20px; }
+  /* Listas (Consulta, Dashboard, Bandeja): cada fila es una tarjeta de dos columnas, con el botón a lo ancho.
+     En Usuarios no: sus listas desplegables necesitan todo el ancho */
+  #tabla tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 12px; }
+  #tabla tr:has([data-guardar]), #tabla tr:has(td[colspan]) { display: block; }
+  #tabla td:has(.btn) { grid-column: 1 / -1; }
+  #tabla td:has(.btn)::before { content: none; }
+  #tabla td:has(.btn) .btn { width: 100%; justify-content: center; }
+  /* Indicadores del dashboard: dos por fila */
+  .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kpi { padding: 12px; }
+  .kpi b { font-size: 26px; }
+  .kpi small { font-size: 12px; }
+}
