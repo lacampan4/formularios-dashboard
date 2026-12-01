@@ -314,3 +314,8 @@ label.btn.cargando { opacity: .6; pointer-events: none; }
 .menu-maq button[aria-current] { font-weight: 600; color: var(--rojo-osc); }
 .menu-maq .maq-grupo { font-weight: 600; }
 .menu-maq button span { display: inline; margin: 0; }
+.menu-maq .maq-volver { color: var(--rojo-osc); font-weight: 600; border-bottom: 1px solid var(--gris-200); border-radius: 0; margin-bottom: 4px; }
+@media (hover: none), (max-width: 700px) {
+  .menu-maq { overscroll-behavior: contain; }
+  .menu-maq button { min-height: 44px; align-items: center; font-size: 16px; } /* tamaño para el dedo */
+}

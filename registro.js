@@ -115,14 +115,17 @@ async function cargarMaquinas() {
 }
 pintarMaquinas();
 
-// Menú de máquinas con submenús: las que empiezan con la misma palabra (MONTACARGAS …) salen juntas en
-// un submenú al lado, al pasar el mouse. El <select> sigue guardando el valor (validación, teclado y celular
-// usan la lista normal); el menú, solo con mouse, solo reemplaza la lista desplegable al hacer clic con el mouse.
+// Menú de máquinas con submenús: las que empiezan con la misma palabra (MONTACARGAS …) salen juntas en un
+// submenú. Con mouse se abre al lado al pasar por encima; en el celular (o pantalla angosta) se toca el grupo y la
+// lista cambia a sus máquinas, con "‹ Volver". El <select> sigue guardando el valor (validación y teclado).
 const menuMaq = document.createElement("div");
 menuMaq.className = "menu-maq"; menuMaq.hidden = true; menuMaq.setAttribute("role", "menu");
 const subMaq = menuMaq.cloneNode(); subMaq.classList.add("sub");
 document.body.append(menuMaq, subMaq);
-let selMaq = null;
+let selMaq = null, toque = null;
+const tactil = () => !matchMedia("(hover: hover)").matches;
+const angosto = () => tactil() || innerWidth <= 700;
+const abajo = () => innerWidth <= 700 ? 84 : 8;   // en el celular, encima del menú de abajo
 const cerrarMenuMaq = () => { menuMaq.hidden = subMaq.hidden = true; selMaq = null; };
 const itemMaq = (o) => `<button type="button" role="menuitem" data-v="${esc(o.value)}"${o.value === selMaq.value ? ' aria-current="true"' : ""}>${esc(o.text)}</button>`;
 function abrirMenuMaq(sel) {
@@ -137,38 +140,60 @@ function abrirMenuMaq(sel) {
     hechos.add(p);
     return `<button type="button" role="menuitem" aria-haspopup="true" class="maq-grupo" data-grupo="${esc(p)}">${esc(p)} (${cuenta[p]})<span aria-hidden="true">›</span></button>`;
   }).join("");
-  const r = sel.getBoundingClientRect();
-  Object.assign(menuMaq.style, { left: r.left + "px", top: r.bottom + 4 + "px", minWidth: r.width + "px", maxHeight: Math.max(200, innerHeight - r.bottom - 16) + "px" });
+  // Debajo del campo; si no cabe y arriba hay más espacio, encima
+  const r = sel.getBoundingClientRect(), debajo = innerHeight - abajo() - r.bottom - 4, encima = r.top - 12;
+  Object.assign(menuMaq.style, { left: "0px", top: "0px", minWidth: Math.min(r.width, innerWidth - 16) + "px", maxHeight: Math.max(debajo, encima) + "px" });
   subMaq.hidden = true; menuMaq.hidden = false;
+  const h = menuMaq.offsetHeight, w = menuMaq.offsetWidth;
+  menuMaq.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";
+  menuMaq.style.top = (h > debajo && encima > debajo ? r.top - 4 - h : r.bottom + 4) + "px";
 }
 function abrirSubMaq(btn) {
   menuMaq.querySelectorAll(".maq-grupo").forEach((b) => b.classList.toggle("activo", b === btn));
-  subMaq.innerHTML = [...selMaq.options].filter((o) => o.value && o.text.split(/\s+/)[0].toUpperCase() === btn.dataset.grupo).map(itemMaq).join("");
+  const items = [...selMaq.options].filter((o) => o.value && o.text.split(/\s+/)[0].toUpperCase() === btn.dataset.grupo).map(itemMaq).join("");
+  subMaq.innerHTML = items;
+  Object.assign(subMaq.style, { minWidth: "", maxHeight: "", left: "0px", top: "0px" });
   subMaq.hidden = false;
   const r = btn.getBoundingClientRect(), w = subMaq.offsetWidth;
+  if (angosto() || (r.right + w > innerWidth && r.left - w < 0)) {   // sin espacio al lado: tapa la lista, con Volver
+    subMaq.insertAdjacentHTML("afterbegin", `<button type="button" class="maq-volver">‹ Volver</button>`);
+    const m = menuMaq.getBoundingClientRect();
+    Object.assign(subMaq.style, { left: m.left + "px", top: m.top + "px", minWidth: m.width + "px", maxHeight: menuMaq.style.maxHeight });
+    return;
+  }
   Object.assign(subMaq.style, { left: (r.right + w > innerWidth ? r.left - w : r.right) + "px", top: Math.max(8, Math.min(r.top, innerHeight - subMaq.offsetHeight - 8)) + "px" });
 }
+const tocarSel = (sel) => selMaq === sel ? cerrarMenuMaq() : abrirMenuMaq(sel);
 document.addEventListener("mousedown", (e) => {
   const sel = e.target.closest("#otMaquina, .sel-maquina");
-  if (sel && e.button === 0 && !sel.disabled && matchMedia("(hover: hover)").matches) { e.preventDefault(); sel.focus(); return selMaq === sel ? cerrarMenuMaq() : abrirMenuMaq(sel); }
+  if (sel && e.button === 0 && !sel.disabled) { e.preventDefault(); sel.focus(); return tocarSel(sel); }
   if (!e.target.closest(".menu-maq")) cerrarMenuMaq();
+});
+// Celular: el toque abre este menú en vez de la lista del teléfono; si el dedo se movió, era para desplazarse
+document.addEventListener("touchstart", (e) => { const t = e.touches[0]; toque = { x: t.clientX, y: t.clientY }; }, { passive: true });
+document.addEventListener("touchend", (e) => {
+  const sel = e.target.closest?.("#otMaquina, .sel-maquina"), t = e.changedTouches[0];
+  if (!sel || sel.disabled || (toque && Math.hypot(t.clientX - toque.x, t.clientY - toque.y) > 10)) return;
+  e.preventDefault(); tocarSel(sel);
 });
 menuMaq.addEventListener("mouseover", (e) => {
   const b = e.target.closest("button");
-  if (!b) return;
+  if (!b || angosto() || (!subMaq.hidden && subMaq.querySelector(".maq-volver"))) return;
   if (b.classList.contains("maq-grupo")) abrirSubMaq(b);
   else { subMaq.hidden = true; menuMaq.querySelectorAll(".maq-grupo.activo").forEach((g) => g.classList.remove("activo")); }
 });
 [menuMaq, subMaq].forEach((m) => m.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
-  if (b.classList.contains("maq-grupo")) return abrirSubMaq(b);   // en pantalla táctil, el clic abre el submenú
+  if (b.classList.contains("maq-volver")) { subMaq.hidden = true; subMaq.innerHTML = ""; return; }
+  if (b.classList.contains("maq-grupo")) return abrirSubMaq(b);
   const sel = selMaq;
-  sel.value = b.dataset.v; cerrarMenuMaq(); sel.focus();
+  sel.value = b.dataset.v; cerrarMenuMaq();
+  if (!tactil()) sel.focus();   // en el celular, enfocar el select abriría la lista del teléfono
   sel.dispatchEvent(new Event("change", { bubbles: true })); sel.dispatchEvent(new Event("input", { bubbles: true }));
 }));
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && selMaq) { const s = selMaq; cerrarMenuMaq(); s.focus(); } });
-addEventListener("resize", cerrarMenuMaq);
+addEventListener("resize", () => { if (!tactil()) cerrarMenuMaq(); });   // en el celular la barra del navegador cambia el alto
 addEventListener("scroll", (e) => { if (!e.target.closest?.(".menu-maq")) cerrarMenuMaq(); }, true);
 
 $("osArea").innerHTML = opciones(FRENTES.map((f) => ({ v: f.area, t: `${f.area} (${f.frente})` })), "Seleccione");
