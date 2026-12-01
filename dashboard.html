@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dashboard de operaciones | La Campana</title>
+  <title>Confiabilidad Operacional | La Campana</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -21,43 +21,583 @@
 
   <main id="vistaAuth" class="auth"></main>
 
-  <main id="vistaApp" class="container hidden">
-    <form class="card filtros" id="filtros">
-      <label class="campo"><span>Desde</span><input type="date" name="desde" required></label>
-      <label class="campo"><span>Hasta</span><input type="date" name="hasta" required></label>
-      <label class="campo"><span>Formato</span><select name="formato"><option value="">OT y OS</option><option>OT</option><option>OS</option></select></label>
-      <label class="campo"><span>Prioridad</span><select name="prioridad" id="fPrioridad"></select></label>
-      <label class="campo"><span>Estado</span><select name="estado"><option value="">Todos</option><option>Abierta</option><option>En proceso</option><option>Cerrada</option></select></label>
-      <button class="btn btn-red">Aplicar</button>
-      <button type="button" class="btn btn-sec" id="btnSemana">Cerradas esta semana</button>
-    </form>
+  <!-- Dashboard de Confiabilidad Operacional: la plantilla la pinta dashboard.js con las órdenes de Supabase -->
+  <main id="vistaApp" class="hidden"><div id="dc-root">Cargando dashboard…</div></main>
+<script type="text/x-dc-template" id="dc-tpl"><div style="background: radial-gradient(1200px 600px at 85% -10%, rgba(225,6,0,.05), transparent 60%), #f1f2f4; color: #14161a; font-family: 'Archivo', system-ui, sans-serif; min-height: 100vh; box-sizing: border-box">
+<div class="m-pagina" style="max-width: 1400px; margin: 0 auto; padding: 24px 24px 80px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
 
-    <section class="kpis" id="kpis" aria-label="Indicadores"></section>
+<!-- Encabezado -->
+<header style="display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid #e3e5e9; padding-bottom: 18px; flex-wrap: wrap">
+<div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap; min-width: 0">
+<img src="logo-dashboard.png" alt="La Campana · Servicios de Acero" style="width: 255px; height: 72px; border-radius: 9px; display: block; box-shadow: 0 4px 14px rgba(225,6,0,.22)" />
+<div>
+<h1 style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 26px; letter-spacing: 0.5px; line-height: 1; color: #E10600">CONFIABILIDAD OPERACIONAL</h1>
+<div style="color: #5a6066; font-size: 13px; margin-top: 6px">Control de fallas, disponibilidad y tiempos de recuperación</div>
+<div style="margin-top: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #5a6066">{{dataBadge}} · {{dataSource}}</div>
+</div>
+</div>
+<div class="noprint" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
+<button type="button" onClick="{{toggleGuide}}" aria-pressed="{{guidePressed}}" style="background: #ffffff; border: 1px solid #d2d6db; color: #14161a; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 0.5px; text-transform: uppercase; padding: 0 16px; min-height: 44px; border-radius: 10px">¿Cómo se calcula?</button>
+<button type="button" onClick="{{printPage}}" style="background: #ffffff; border: 1px solid #d2d6db; color: #14161a; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 0.5px; text-transform: uppercase; padding: 0 16px; min-height: 44px; border-radius: 10px">Exportar PDF</button>
+</div>
+</header>
 
-    <section class="graficas">
-      <div class="card"><h2>Órdenes por prioridad</h2><div class="lienzo"><canvas id="gPrioridad" role="img"></canvas></div><p class="sr-only" id="gPrioridad-txt"></p></div>
-      <div class="card"><h2>Órdenes emitidas por día</h2><div class="lienzo"><canvas id="gDia" role="img"></canvas></div><p class="sr-only" id="gDia-txt"></p></div>
-      <div class="card"><h2>Top 10 códigos de falla (OT)</h2><div class="lienzo"><canvas id="gCodigos" role="img"></canvas></div><p class="sr-only" id="gCodigos-txt"></p></div>
-      <div class="card"><h2>OT por máquina (top 10)</h2><div class="lienzo"><canvas id="gMaquinas" role="img"></canvas></div><p class="sr-only" id="gMaquinas-txt"></p></div>
-      <div class="card"><h2>OS por área solicitante</h2><div class="lienzo"><canvas id="gAreas" role="img"></canvas></div><p class="sr-only" id="gAreas-txt"></p></div>
-      <div class="card"><h2>Horas promedio de emisión a cierre</h2><div class="lienzo"><canvas id="gCierre" role="img"></canvas></div><p class="sr-only" id="gCierre-txt"></p></div>
-    </section>
+<!-- Cómo se calcula -->
+<sc-if value="{{showGuide}}" hint-placeholder-val="{{ false }}">
+<section style="background: #ffffff; border: 1px solid #e3e5e9; border-radius: 14px; padding: 16px 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px 28px">
+<div><h3 style="margin: 0 0 4px; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 14px; text-transform: uppercase">Disponibilidad</h3><p style="margin: 0; font-size: 13px; color: #3d4248; line-height: 1.55">De cada 100 horas que la máquina debía trabajar ({{horasLabel}}), cuántas estuvo lista. Se descuenta el tiempo de las órdenes <b>rojas</b> (según la guía, rojo = máquina parada), desde que se abren hasta que se cierran. Las amarillas no detienen la operación.</p></div>
+<div><h3 style="margin: 0 0 4px; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 14px; text-transform: uppercase">Fallas</h3><p style="margin: 0; font-size: 13px; color: #3d4248; line-height: 1.55">Órdenes de trabajo <b>rojas</b> (urgentes) y <b>amarillas</b> (programables). Las <b>verdes</b> son preventivas y no cuentan como falla.</p></div>
+<div><h3 style="margin: 0 0 4px; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 14px; text-transform: uppercase">Tiempo de reparación</h3><p style="margin: 0; font-size: 13px; color: #3d4248; line-height: 1.55">Promedio de horas entre la creación y el cierre de las órdenes de falla ya cerradas.</p></div>
+<div><h3 style="margin: 0 0 4px; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 14px; text-transform: uppercase">Entrega de insumos</h3><p style="margin: 0; font-size: 13px; color: #3d4248; line-height: 1.55">Promedio de horas entre la creación y el cierre de las Órdenes de Suministro.</p></div>
+<div style="grid-column: 1 / -1">
+<h3 style="margin: 0 0 8px; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 14px; text-transform: uppercase">Prioridades · Guía de formatos, sección 4</h3>
+<div style="overflow-x: auto; border: 1px solid #e3e5e9; border-radius: 10px">
+<table class="m-tarjetas" style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 13px">
+<thead><tr>
+<th scope="col" style="background: #f5f6f7; text-align: left; font-weight: 600; font-size: 12px; padding: 9px 12px; border-bottom: 1px solid #d2d6db">Color</th>
+<th scope="col" style="background: #f5f6f7; text-align: left; font-weight: 600; font-size: 12px; padding: 9px 12px; border-bottom: 1px solid #d2d6db">Significa</th>
+<th scope="col" style="background: #f5f6f7; text-align: left; font-weight: 600; font-size: 12px; padding: 9px 12px; border-bottom: 1px solid #d2d6db">Ejemplo</th>
+<th scope="col" style="background: #f5f6f7; text-align: left; font-weight: 600; font-size: 12px; padding: 9px 12px; border-bottom: 1px solid #d2d6db">Atender en</th>
+<th scope="col" style="background: #f5f6f7; text-align: left; font-weight: 600; font-size: 12px; padding: 9px 12px; border-bottom: 1px solid #d2d6db">Entregar en</th>
+</tr></thead>
+<tbody>
+<tr><td style="padding: 9px 12px; border-bottom: 1px solid #eef0f2; white-space: nowrap"><span style="padding: 2px 9px; border-radius: 10px; font-weight: 700; background: rgba(225,6,0,.11); color: #B00500">Rojo – Urgente</span></td><td style="padding: 9px 12px; border-bottom: 1px solid #eef0f2">La máquina está parada, hay riesgo para personas o un pedido se cae hoy</td><td style="padding: 9px 12px; border-bottom: 1px solid #eef0f2; color: #3d4248">Se reventó una manguera en la formadora</td><td style="padding: 9px 12px; border-bottom: 1px solid #eef0f2; font-weight: 700">30 min</td><td style="padding: 9px 12px; border-bottom: 1px solid #eef0f2; font-weight: 700">4 h</td></tr>
+<tr><td style="padding: 9px 12px; border-bottom: 1px solid #eef0f2; white-space: nowrap"><span style="padding: 2px 9px; border-radius: 10px; font-weight: 700; background: rgba(217,146,10,.16); color: #8a5f06">Amarillo – Programable</span></td><td style="padding: 9px 12px; border-bottom: 1px solid #eef0f2">Hay que hacerlo, pero no detiene la operación; se agenda</td><td style="padding: 9px 12px; border-bottom: 1px solid #eef0f2; color: #3d4248">Cambiar un sensor que falla de vez en cuando</td><td style="padding: 9px 12px; border-bottom: 1px solid #eef0f2; font-weight: 700">8 h</td><td style="padding: 9px 12px; border-bottom: 1px solid #eef0f2; font-weight: 700">Fecha acordada, máx. 3 días hábiles</td></tr>
+<tr><td style="padding: 9px 12px; white-space: nowrap"><span style="padding: 2px 9px; border-radius: 10px; font-weight: 700; background: rgba(31,138,91,.12); color: #1f6b47">Verde – Preventivo</span></td><td style="padding: 9px 12px">Está en el plan de mantenimiento</td><td style="padding: 9px 12px; color: #3d4248">Cambio de aceite programado</td><td style="padding: 9px 12px; font-weight: 700">24 h</td><td style="padding: 9px 12px; font-weight: 700">Fecha del plan</td></tr>
+</tbody>
+</table>
+</div>
+<p style="margin: 8px 0 0; font-size: 12.5px; color: #3d4248; line-height: 1.5">Aplica igual a OT y OS. Regla de oro 5: <b>«Rojo es solo para emergencias. Si todo es urgente, nada es urgente.»</b> El dashboard mide el plazo de <b>entrega</b> (cierre de la OT; entrega de todos los ítems de la OS). Los días hábiles se cuentan de lunes a sábado.</p>
+</div>
+</section>
+</sc-if>
 
-    <section class="card">
-      <h2>Órdenes</h2>
-      <div class="table-wrap">
-        <table class="tabla" id="tabla">
-          <thead><tr><th>No.</th><th>Fecha</th><th>Prioridad</th><th>Máquina / Área</th><th>Estado</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
+<!-- Filtros -->
+<div class="noprint m-filtros" style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; background: #ffffff; border: 1px solid #e3e5e9; border-radius: 12px; padding: 12px 14px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<label for="fPeriodo" style="font-size: 11px; color: #5a6066; font-weight: 600">Período</label>
+<select id="fPeriodo" value="{{periodStr}}" onChange="{{onPeriod}}" style="background: #e6e8eb; border: 1px solid #d2d6db; color: #14161a; font-size: 13px; padding: 0 11px; min-height: 42px; border-radius: 8px; min-width: 160px" data-opts="periodOpts"></select>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<label for="fFrente" style="font-size: 11px; color: #5a6066; font-weight: 600">Proceso</label>
+<select id="fFrente" value="{{frente}}" onChange="{{onFrente}}" style="background: #e6e8eb; border: 1px solid #d2d6db; color: #14161a; font-size: 13px; padding: 0 11px; min-height: 42px; border-radius: 8px; min-width: 160px" data-opts="frenteOpts"></select>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<label for="fMaq" style="font-size: 11px; color: #5a6066; font-weight: 600">Máquina</label>
+<select id="fMaq" value="{{maquina}}" onChange="{{onMaq}}" style="background: #e6e8eb; border: 1px solid #d2d6db; color: #14161a; font-size: 13px; padding: 0 11px; min-height: 42px; border-radius: 8px; min-width: 170px" data-opts="maqOpts"></select>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<label for="fResp" style="font-size: 11px; color: #5a6066; font-weight: 600">Responsable</label>
+<select id="fResp" value="{{resp}}" onChange="{{onResp}}" style="background: #e6e8eb; border: 1px solid #d2d6db; color: #14161a; font-size: 13px; padding: 0 11px; min-height: 42px; border-radius: 8px; min-width: 170px; max-width: 280px" data-opts="respOpts"></select>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<label for="fSol" style="font-size: 11px; color: #5a6066; font-weight: 600">Solicitante</label>
+<select id="fSol" value="{{sol}}" onChange="{{onSol}}" style="background: #e6e8eb; border: 1px solid #d2d6db; color: #14161a; font-size: 13px; padding: 0 11px; min-height: 42px; border-radius: 8px; min-width: 170px; max-width: 280px" data-opts="solOpts"></select>
+</div>
+<button type="button" onClick="{{clearFilters}}" style="background: none; border: none; color: #5a6066; font-size: 12.5px; text-decoration: underline; padding: 0 6px; min-height: 42px">Limpiar filtros</button>
+<span style="flex: 1 1 10px"></span>
+<span style="font-size: 12.5px; color: #3d4248; align-self: center">Viendo: <b>{{rangeLabel}}</b>{{filterTxt}}</span>
+</div>
+
+<!-- 1. ¿Cómo vamos? -->
+<section aria-label="Resumen" style="background: #ffffff; border: 1px solid #e3e5e9; border-radius: 16px; overflow: hidden; display: flex; flex-wrap: wrap">
+<div class="m-estado" style="flex: 0 1 260px; padding: 22px 22px; display: flex; flex-direction: column; justify-content: center; gap: 8px; background: {{status.bg}}; border-right: 1px solid #e3e5e9">
+<span style="font-size: 12px; font-weight: 600; color: #3d4248; text-transform: uppercase; letter-spacing: 0.5px">Estado general</span>
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="width: 22px; height: 22px; border-radius: 50%; flex: none; background: {{status.dot}}; box-shadow: 0 0 0 5px {{status.ring}}"></span>
+<span style="font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 30px; line-height: 1; color: {{status.fg}}">{{status.label}}</span>
+</div>
+<span style="font-size: 13px; color: #3d4248; line-height: 1.45">{{status.why}}</span>
+</div>
+<div style="flex: 1 1 520px; padding: 20px 24px; display: flex; flex-direction: column; gap: 10px; min-width: 0">
+<h2 style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 17px; letter-spacing: 0.5px; text-transform: uppercase">¿Cómo vamos?</h2>
+<ul style="margin: 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.5; color: #14161a">
+<sc-for list="{{resumen}}" as="r" hint-placeholder-count="5">
+<li><sc-for list="{{r.segs}}" as="s" hint-placeholder-count="3"><span style="font-weight: {{s.w}}; color: {{s.c}}">{{s.t}}</span></sc-for></li>
+</sc-for>
+</ul>
+</div>
+</section>
+
+<!-- 2. Cifras clave -->
+<section aria-label="Cifras clave" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="6">
+<div style="background: #ffffff; border: 1px solid #e3e5e9; border-radius: 14px; padding: 16px 16px 14px; display: flex; flex-direction: column; gap: 6px; border-top: 4px solid {{k.accent}}">
+<div style="display: flex; justify-content: space-between; gap: 8px; align-items: flex-start">
+<span style="font-size: 13.5px; font-weight: 600; color: #14161a; line-height: 1.3">{{k.label}}</span>
+<span style="flex: none; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: {{k.tagBg}}; color: {{k.tagFg}}">{{k.tag}}</span>
+</div>
+<div style="font-family: 'Oswald', sans-serif; font-size: 34px; font-weight: 600; line-height: 1.05; color: {{k.color}}">{{k.value}} <small style="font-size: 15px; color: #5a6066; font-weight: 400">{{k.unit}}</small></div>
+<div style="font-size: 12.5px; color: #3d4248; line-height: 1.4">{{k.sub}}</div>
+<div style="font-size: 11.5px; color: #5a6066; line-height: 1.4; border-top: 1px dashed #e3e5e9; padding-top: 6px">{{k.help}}</div>
+</div>
+</sc-for>
+</section>
+
+<!-- 2b. Cumplimiento de plazos de la guía -->
+<section style="background: #ffffff; border: 1px solid #e3e5e9; border-radius: 14px; overflow: hidden">
+<div style="padding: 14px 18px; border-bottom: 1px solid #e3e5e9; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+<div>
+<h2 style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 17px; letter-spacing: 0.5px; text-transform: uppercase">¿Cumplimos los tiempos de la guía?</h2>
+<p style="margin: 3px 0 0; font-size: 13px; color: #5a6066">Según la Guía de formatos, el color define qué tan rápido se entrega: rojo en 4 h, amarillo en máximo 3 días hábiles, verde en la fecha del plan.</p>
+</div>
+<div style="display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: #3d4248">
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 12px; border-radius: 3px; background: #1f8a5b"></span>A tiempo</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 12px; border-radius: 3px; background: #f0a6a2"></span>Cerrada tarde</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 12px; border-radius: 3px; background: #E10600"></span>Vencida sin cerrar</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 12px; border-radius: 3px; background: #c9ced3"></span>Abierta en plazo</span>
+</div>
+</div>
+<div style="padding: 8px 18px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 8px 28px">
+<div>
+<h3 style="margin: 8px 0 0; font-size: 14px; font-weight: 700">Órdenes de Trabajo</h3>
+<sc-for list="{{slaOTRows}}" as="r" hint-placeholder-count="3">
+<div style="padding: 11px 0; border-bottom: 1px solid #eef0f2">
+<div style="display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap">
+<div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap"><span style="padding: 2px 9px; border-radius: 10px; font-size: 11.5px; font-weight: 700; background: {{r.pBg}}; color: {{r.pFg}}">{{r.prio}}</span><span style="font-size: 12px; color: #5a6066">{{r.plazo}}</span></div>
+<span style="font-family: 'Oswald', sans-serif; font-size: 22px; font-weight: 600; color: {{r.pctColor}}">{{r.pct}}</span>
+</div>
+<div style="display: flex; height: 12px; gap: 2px; background: #f1f2f4; border-radius: 6px; overflow: hidden; margin-top: 7px"><div style="background: #1f8a5b; width: {{r.wOk}}"></div><div style="background: #f0a6a2; width: {{r.wLate}}"></div><div style="background: #E10600; width: {{r.wVenc}}"></div><div style="background: #c9ced3; width: {{r.wPlazo}}"></div></div>
+<div style="font-size: 12px; color: #3d4248; margin-top: 5px">{{r.txt}}</div>
+</div>
+</sc-for>
+</div>
+<div>
+<h3 style="margin: 8px 0 0; font-size: 14px; font-weight: 700">Órdenes de Suministro</h3>
+<sc-for list="{{slaOSRows}}" as="r" hint-placeholder-count="3">
+<div style="padding: 11px 0; border-bottom: 1px solid #eef0f2">
+<div style="display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap">
+<div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap"><span style="padding: 2px 9px; border-radius: 10px; font-size: 11.5px; font-weight: 700; background: {{r.pBg}}; color: {{r.pFg}}">{{r.prio}}</span><span style="font-size: 12px; color: #5a6066">{{r.plazo}}</span></div>
+<span style="font-family: 'Oswald', sans-serif; font-size: 22px; font-weight: 600; color: {{r.pctColor}}">{{r.pct}}</span>
+</div>
+<div style="display: flex; height: 12px; gap: 2px; background: #f1f2f4; border-radius: 6px; overflow: hidden; margin-top: 7px"><div style="background: #1f8a5b; width: {{r.wOk}}"></div><div style="background: #f0a6a2; width: {{r.wLate}}"></div><div style="background: #E10600; width: {{r.wVenc}}"></div><div style="background: #c9ced3; width: {{r.wPlazo}}"></div></div>
+<div style="font-size: 12px; color: #3d4248; margin-top: 5px">{{r.txt}}</div>
+</div>
+</sc-for>
+</div>
+</div>
+<p style="margin: 0; padding: 0 18px 14px; font-size: 12px; color: #5a6066; line-height: 1.5">El porcentaje es: cerradas a tiempo ÷ (cerradas + vencidas sin cerrar). Las verdes no tienen fecha de plan registrada, así que todavía no se pueden medir. El plazo de <b>atención</b> (30 min, 8 h, 24 h) tampoco se puede medir aún: la app no registra la hora en que se empieza a atender la orden.</p>
+</section>
+
+<!-- 3. Qué atender hoy -->
+<section style="background: #ffffff; border: 1px solid #e3e5e9; border-radius: 14px; overflow: hidden">
+<div style="padding: 14px 18px; border-bottom: 1px solid #e3e5e9; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+<div>
+<h2 style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 17px; letter-spacing: 0.5px; text-transform: uppercase">Qué atender hoy</h2>
+<p style="margin: 3px 0 0; font-size: 13px; color: #5a6066">Órdenes de trabajo sin cerrar, primero las urgentes y las más antiguas.</p>
+</div>
+<button type="button" onClick="{{toggleAllOpen}}" aria-pressed="{{allOpenPressed}}" style="background: #ffffff; border: 1px solid #d2d6db; color: #14161a; font-size: 13px; font-weight: 600; padding: 0 14px; min-height: 42px; border-radius: 10px">{{allOpenLabel}}</button>
+</div>
+<div class="m-una-col" style="padding: 16px 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px">
+<sc-for list="{{todo}}" as="o" hint-placeholder-count="6">
+<div style="border: 1px solid #e3e5e9; border-left: 5px solid {{o.pDot}}; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; background: {{o.cardBg}}">
+<div style="display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap">
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 10px; font-size: 11.5px; font-weight: 700; background: {{o.pBg}}; color: {{o.pFg}}">{{o.prioTxt}}</span>
+<span style="font-size: 12px; font-weight: 600; color: {{o.ageColor}}">Lleva {{o.age}}</span>
+</div>
+<div style="font-size: 15px; font-weight: 700; line-height: 1.25">{{o.maq}}</div>
+<div style="font-size: 13px; color: #3d4248; line-height: 1.45">{{o.rep}}</div>
+<div style="font-size: 12.5px; font-weight: 700; color: {{o.plazoColor}}">{{o.plazoTxt}}</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 11.5px">
+<span style="padding: 2px 8px; border-radius: 6px; background: #f1f2f4; color: #3d4248">{{o.num}} · {{o.code}}</span>
+<sc-if value="{{o.hasSst}}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 8px; border-radius: 6px; background: rgba(217,146,10,.15); color: #8a5f06; font-weight: 600">Alto riesgo: {{o.sst}}</span></sc-if>
+<sc-if value="{{o.hasOs}}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 8px; border-radius: 6px; background: #f1f2f4; color: #3d4248">Insumo: {{o.osTxt}}</span></sc-if>
+</div>
+<div style="font-size: 12px; color: #5a6066; border-top: 1px dashed #e3e5e9; padding-top: 6px">Atiende <b style="color: #14161a">{{o.resp}}</b> · pidió {{o.sol}}</div>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{noOpen}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; padding: 0 18px 16px; font-size: 14px; color: #1f6b47; font-weight: 600">No hay órdenes pendientes para este filtro.</p>
+</sc-if>
+<sc-if value="{{showAllOpen}}" hint-placeholder-val="{{ false }}">
+<div style="margin: 0 18px 18px; border: 1px solid #e3e5e9; border-radius: 10px; overflow: auto; max-height: 560px">
+<table class="m-tarjetas" style="width: 100%; min-width: 1000px; border-collapse: collapse; font-size: 12.5px">
+<thead>
+<tr>
+<th scope="col" style="position: sticky; top: 0; background: #f5f6f7; color: #3d4248; text-align: left; font-weight: 600; font-size: 12px; padding: 10px 11px; border-bottom: 1px solid #d2d6db">Orden</th>
+<th scope="col" style="position: sticky; top: 0; background: #f5f6f7; color: #3d4248; text-align: left; font-weight: 600; font-size: 12px; padding: 10px 11px; border-bottom: 1px solid #d2d6db">Prioridad</th>
+<th scope="col" style="position: sticky; top: 0; background: #f5f6f7; color: #3d4248; text-align: left; font-weight: 600; font-size: 12px; padding: 10px 11px; border-bottom: 1px solid #d2d6db">Máquina</th>
+<th scope="col" style="position: sticky; top: 0; background: #f5f6f7; color: #3d4248; text-align: left; font-weight: 600; font-size: 12px; padding: 10px 11px; border-bottom: 1px solid #d2d6db">Qué pasó</th>
+<th scope="col" style="position: sticky; top: 0; background: #f5f6f7; color: #3d4248; text-align: left; font-weight: 600; font-size: 12px; padding: 10px 11px; border-bottom: 1px solid #d2d6db">Pidió</th>
+<th scope="col" style="position: sticky; top: 0; background: #f5f6f7; color: #3d4248; text-align: left; font-weight: 600; font-size: 12px; padding: 10px 11px; border-bottom: 1px solid #d2d6db">Atiende</th>
+<th scope="col" style="position: sticky; top: 0; background: #f5f6f7; color: #3d4248; text-align: left; font-weight: 600; font-size: 12px; padding: 10px 11px; border-bottom: 1px solid #d2d6db">Abierta desde</th>
+<th scope="col" style="position: sticky; top: 0; background: #f5f6f7; color: #3d4248; text-align: right; font-weight: 600; font-size: 12px; padding: 10px 11px; border-bottom: 1px solid #d2d6db">Lleva</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{openRows}}" as="o" hint-placeholder-count="8">
+<tr style="background: {{o.cardBg}}">
+<td style="padding: 9px 11px; border-bottom: 1px solid #e6e8eb; font-family: 'IBM Plex Mono', monospace; font-weight: 600; white-space: nowrap">{{o.num}}</td>
+<td style="padding: 9px 11px; border-bottom: 1px solid #e6e8eb"><span style="display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 11.5px; font-weight: 700; white-space: nowrap; background: {{o.pBg}}; color: {{o.pFg}}">{{o.prioTxt}}</span></td>
+<td style="padding: 9px 11px; border-bottom: 1px solid #e6e8eb; font-weight: 600; white-space: nowrap">{{o.maq}}</td>
+<td style="padding: 9px 11px; border-bottom: 1px solid #e6e8eb; color: #3d4248">{{o.rep}}<div style="font-size: 11px; color: #5a6066">{{o.code}}</div></td>
+<td style="padding: 9px 11px; border-bottom: 1px solid #e6e8eb; white-space: nowrap">{{o.sol}}</td>
+<td style="padding: 9px 11px; border-bottom: 1px solid #e6e8eb; white-space: nowrap">{{o.resp}}</td>
+<td style="padding: 9px 11px; border-bottom: 1px solid #e6e8eb; white-space: nowrap; color: #5a6066">{{o.ini}}</td>
+<td style="padding: 9px 11px; border-bottom: 1px solid #e6e8eb; text-align: right; white-space: nowrap; font-weight: 600; color: {{o.ageColor}}">{{o.age}}<div style="font-size: 11px; font-weight: 700; color: {{o.plazoColor}}">{{o.plazoShort}}</div></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</sc-if>
+</section>
+
+<!-- 4. Máquinas + por qué fallan -->
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<section style="flex: 1.3 1 560px; min-width: 0; background: #ffffff; border: 1px solid #e3e5e9; border-radius: 14px; overflow: hidden">
+<div style="padding: 14px 18px; border-bottom: 1px solid #e3e5e9; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+<div>
+<h2 style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 17px; letter-spacing: 0.5px; text-transform: uppercase">¿Qué máquinas estuvieron paradas?</h2>
+<p style="margin: 3px 0 0; font-size: 13px; color: #5a6066">Barra llena = la máquina estuvo disponible todo el tiempo. La línea negra es la meta ({{metaLabel}}). Según la guía, solo las órdenes rojas significan máquina parada.</p>
+</div>
+<button type="button" onClick="{{toggleAllMaq}}" aria-pressed="{{allMaqPressed}}" style="background: #ffffff; border: 1px solid #d2d6db; color: #14161a; font-size: 13px; font-weight: 600; padding: 0 14px; min-height: 42px; border-radius: 10px">{{allMaqLabel}}</button>
+</div>
+<div style="padding: 10px 18px 16px">
+<sc-for list="{{dispRows}}" as="m" hint-placeholder-count="8">
+<div class="m-disp" style="display: grid; grid-template-columns: minmax(150px, 1.2fr) minmax(0, 2fr) 150px; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid #eef0f2">
+<div style="min-width: 0"><div style="font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{m.name}}</div><div style="font-size: 11.5px; color: #5a6066">{{m.frente}}</div></div>
+<div style="position: relative; height: 18px; background: #f1f2f4; border-radius: 6px; border: 1px solid #e3e5e9">
+<div style="position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; width: {{m.w}}; background: {{m.color}}"></div>
+<div style="position: absolute; top: -3px; bottom: -3px; width: 2px; background: #14161a; left: {{metaLeft}}"></div>
+</div>
+<div style="text-align: right; line-height: 1.25"><div style="font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 600; color: {{m.valColor}}">{{m.value}}</div><div style="font-size: 11.5px; color: #5a6066">{{m.paroTxt}}</div></div>
+</div>
+</sc-for>
+<sc-if value="{{noDisp}}" hint-placeholder-val="{{ false }}"><p style="margin: 10px 0 0; font-size: 14px; color: #1f6b47; font-weight: 600">Ninguna máquina tuvo fallas en este período.</p></sc-if>
+<p style="margin: 10px 0 0; font-size: 12px; color: #5a6066">La escala va de 50 % a 100 % para que se noten las diferencias. Rojo = por debajo de la meta.</p>
+</div>
+</section>
+
+<section style="flex: 1 1 420px; min-width: 0; background: #ffffff; border: 1px solid #e3e5e9; border-radius: 14px; overflow: hidden">
+<div style="padding: 14px 18px; border-bottom: 1px solid #e3e5e9">
+<h2 style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 17px; letter-spacing: 0.5px; text-transform: uppercase">¿Por qué fallan? · Top 10</h2>
+<p style="margin: 3px 0 0; font-size: 13px; color: #5a6066">Los 10 tipos de falla más repetidos según el código de la OT{{paretoCount}}.</p>
+</div>
+<div style="padding: 10px 18px 16px">
+<sc-for list="{{pareto}}" as="c" hint-placeholder-count="6">
+<div style="padding: 9px 0; border-bottom: 1px solid #eef0f2">
+<div style="display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px"><span><b style="display: inline-block; min-width: 24px; color: #5a6066">{{c.rk}}.</b> <b>{{c.desc}}</b> <span style="color: #5a6066; font-size: 12px">(código {{c.code}})</span></span><span style="white-space: nowrap; font-weight: 600">{{c.count}}</span></div>
+<div style="height: 10px; background: #f1f2f4; border-radius: 5px; overflow: hidden; margin-top: 6px"><div style="height: 100%; border-radius: 5px; width: {{c.w}}; background: {{c.color}}"></div></div>
+</div>
+</sc-for>
+<sc-if value="{{noPareto}}" hint-placeholder-val="{{ false }}"><p style="margin: 10px 0 0; font-size: 14px; color: #1f6b47; font-weight: 600">Sin fallas en el período.</p></sc-if>
+<p style="margin: 12px 0 0; font-size: 12.5px; color: #3d4248; line-height: 1.5; background: #f5f6f7; border-radius: 8px; padding: 10px 12px">{{paretoNote}}</p>
+</div>
+</section>
+</div>
+
+<!-- 5. Semanas + responsables -->
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<section style="flex: 1.3 1 560px; min-width: 0; background: #ffffff; border: 1px solid #e3e5e9; border-radius: 14px; overflow: hidden">
+<div style="padding: 14px 18px; border-bottom: 1px solid #e3e5e9">
+<h2 style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 17px; letter-spacing: 0.5px; text-transform: uppercase">Órdenes de trabajo por {{bucketWord}}</h2>
+<p style="margin: 3px 0 0; font-size: 13px; color: #5a6066">Cuántas órdenes se abrieron cada {{bucketWord}} y de qué prioridad. Debajo de cada barra: urgentes, programables y preventivas, y el tiempo promedio de reparación.</p>
+</div>
+<div style="padding: 16px 18px">
+<div style="overflow-x: auto">
+<div style="min-width: 420px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: flex-end; gap: 10px; height: 190px; border-bottom: 1.5px solid #d2d6db">
+<sc-for list="{{buckets}}" as="b" hint-placeholder-count="5">
+<div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; height: 100%">
+<span style="font-size: 13px; font-weight: 700; text-align: center; margin-bottom: 4px">{{b.total}}</span>
+<div style="display: flex; flex-direction: column-reverse; gap: 2px">
+<div style="background: #E10600; height: {{b.hR}}; border-radius: 3px 3px 0 0; display: flex; align-items: center; justify-content: center; color: #ffffff; font-size: 12px; font-weight: 700; overflow: hidden">{{b.nR}}</div>
+<div style="background: #d9920a; height: {{b.hA}}; display: flex; align-items: center; justify-content: center; color: #14161a; font-size: 12px; font-weight: 700; overflow: hidden">{{b.nA}}</div>
+<div style="background: #1f8a5b; height: {{b.hV}}; border-radius: 3px 3px 0 0; display: flex; align-items: center; justify-content: center; color: #ffffff; font-size: 12px; font-weight: 700; overflow: hidden">{{b.nV}}</div>
+</div>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 10px">
+<sc-for list="{{buckets}}" as="b" hint-placeholder-count="5">
+<div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px">
+<span style="font-size: 12px; font-weight: 600; color: #3d4248; white-space: nowrap">{{b.label}}</span>
+<span style="display: flex; gap: 8px; font-size: 12px; font-weight: 700; white-space: nowrap"><span style="color: #B00500" title="Urgentes">● {{b.cR}}</span><span style="color: #8a5f06" title="Programables">● {{b.cA}}</span><span style="color: #1f6b47" title="Preventivas">● {{b.cV}}</span></span>
+<span style="font-size: 11px; color: #5a6066; white-space: nowrap">{{b.mttr}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+<div style="display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; font-size: 12px; color: #3d4248">
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 12px; border-radius: 3px; background: #E10600"></span>Roja · urgente</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 12px; border-radius: 3px; background: #d9920a"></span>Amarilla · programable</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 12px; border-radius: 3px; background: #1f8a5b"></span>Verde · preventiva</span>
+</div>
+</div>
+</section>
+
+<section style="flex: 1 1 420px; min-width: 0; background: #ffffff; border: 1px solid #e3e5e9; border-radius: 14px; overflow: hidden">
+<div style="padding: 14px 18px; border-bottom: 1px solid #e3e5e9">
+<h2 style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 17px; letter-spacing: 0.5px; text-transform: uppercase">Carga por responsable</h2>
+<p style="margin: 3px 0 0; font-size: 13px; color: #5a6066">Órdenes pendientes de cada persona y su tiempo promedio de reparación.</p>
+</div>
+<div style="padding: 8px 18px 16px">
+<sc-for list="{{carga}}" as="r" hint-placeholder-count="5">
+<div style="padding: 10px 0; border-bottom: 1px solid #eef0f2">
+<div style="display: flex; justify-content: space-between; gap: 10px; align-items: baseline"><span style="font-size: 14px; font-weight: 600">{{r.name}}</span><span style="font-size: 13px; white-space: nowrap"><b>{{r.open}}</b> pendientes</span></div>
+<div style="font-size: 11.5px; color: #5a6066">{{r.area}}</div>
+<div style="display: flex; height: 9px; gap: 2px; margin-top: 6px; background: #f1f2f4; border-radius: 5px; overflow: hidden">
+<div style="background: #E10600; width: {{r.wR}}"></div>
+<div style="background: #aeb4ba; width: {{r.wO}}"></div>
+</div>
+<div style="font-size: 12px; color: #3d4248; margin-top: 5px">{{r.detail}}</div>
+</div>
+</sc-for>
+<sc-if value="{{noCarga}}" hint-placeholder-val="{{ false }}"><p style="margin: 10px 0 0; font-size: 14px; color: #5a6066">Sin órdenes para este filtro.</p></sc-if>
+<p style="margin: 10px 0 0; font-size: 12px; color: #5a6066"><span style="display: inline-block; width: 12px; height: 9px; background: #E10600; border-radius: 2px"></span> urgentes · <span style="display: inline-block; width: 12px; height: 9px; background: #aeb4ba; border-radius: 2px"></span> otras pendientes</p>
+</div>
+</section>
+</div>
+
+<!-- 5b. Órdenes por responsable: generadas y cerradas -->
+<section style="background: #ffffff; border: 1px solid #e3e5e9; border-radius: 14px; overflow: hidden">
+<div style="padding: 14px 18px; border-bottom: 1px solid #e3e5e9; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+<div>
+<h2 style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 17px; letter-spacing: 0.5px; text-transform: uppercase">Órdenes de trabajo por responsable</h2>
+<p style="margin: 3px 0 0; font-size: 13px; color: #5a6066">Cuántas órdenes se le asignaron a cada persona en el período y cuántas ya cerró.</p>
+</div>
+<div style="display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: #3d4248">
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 12px; border-radius: 3px; background: #1f8a5b"></span>Cerradas</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 12px; border-radius: 3px; background: #c9ced3"></span>Pendientes</span>
+</div>
+</div>
+<div style="overflow-x: auto">
+<table class="m-tarjetas" style="width: 100%; min-width: 860px; border-collapse: collapse; font-size: 13.5px">
+<thead>
+<tr>
+<th scope="col" style="background: #f5f6f7; color: #3d4248; text-align: left; font-weight: 600; font-size: 12px; padding: 10px 14px; border-bottom: 1px solid #d2d6db">Responsable</th>
+<th scope="col" style="background: #f5f6f7; color: #3d4248; text-align: right; font-weight: 600; font-size: 12px; padding: 10px 14px; border-bottom: 1px solid #d2d6db">Generadas</th>
+<th scope="col" style="background: #f5f6f7; color: #3d4248; text-align: right; font-weight: 600; font-size: 12px; padding: 10px 14px; border-bottom: 1px solid #d2d6db">Cerradas</th>
+<th scope="col" style="background: #f5f6f7; color: #3d4248; text-align: right; font-weight: 600; font-size: 12px; padding: 10px 14px; border-bottom: 1px solid #d2d6db">Pendientes</th>
+<th scope="col" style="background: #f5f6f7; color: #3d4248; text-align: left; font-weight: 600; font-size: 12px; padding: 10px 14px; border-bottom: 1px solid #d2d6db; width: 34%">Avance de cierre</th>
+<th scope="col" style="background: #f5f6f7; color: #3d4248; text-align: right; font-weight: 600; font-size: 12px; padding: 10px 14px; border-bottom: 1px solid #d2d6db">Tarda en cerrar</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{genRows}}" as="g" hint-placeholder-count="6">
+<tr>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eef0f2"><div style="font-weight: 600">{{g.name}}</div><div style="font-size: 11.5px; color: #5a6066">{{g.area}}</div></td>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eef0f2; text-align: right; font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 600">{{g.g}}</td>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eef0f2; text-align: right; font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 600; color: #1f6b47">{{g.c}}</td>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eef0f2; text-align: right; font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 600; color: {{g.pColor}}">{{g.p}}</td>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eef0f2"><div style="display: flex; align-items: center; gap: 10px"><div style="flex: 1; display: flex; height: 14px; background: #f1f2f4; border-radius: 7px; overflow: hidden"><div style="background: #1f8a5b; width: {{g.wC}}"></div><div style="background: #c9ced3; width: {{g.wP}}"></div></div><span style="width: 48px; text-align: right; font-weight: 700; color: {{g.pctColor}}">{{g.pct}}</span></div></td>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eef0f2; text-align: right; white-space: nowrap; color: #3d4248">{{g.prom}}</td>
+</tr>
+</sc-for>
+<tr style="background: #f5f6f7">
+<td style="padding: 11px 14px; font-weight: 700">Total</td>
+<td style="padding: 11px 14px; text-align: right; font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 700">{{genTot.g}}</td>
+<td style="padding: 11px 14px; text-align: right; font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 700; color: #1f6b47">{{genTot.c}}</td>
+<td style="padding: 11px 14px; text-align: right; font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 700; color: {{genTot.pColor}}">{{genTot.p}}</td>
+<td style="padding: 11px 14px"><span style="font-weight: 700; color: {{genTot.pctColor}}">{{genTot.pct}} cerradas</span></td>
+<td style="padding: 11px 14px; text-align: right; white-space: nowrap; font-weight: 600">{{genTot.prom}}</td>
+</tr>
+</tbody>
+</table>
+</div>
+<sc-if value="{{noGen}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 12px 18px; font-size: 14px; color: #5a6066">No se generaron órdenes en este período.</p></sc-if>
+<p style="margin: 0; padding: 10px 18px 14px; font-size: 12px; color: #5a6066">Incluye todas las prioridades (urgentes, programables y preventivas) creadas en el período elegido. «Tarda en cerrar» es el promedio entre la creación y el cierre de las que ya se cerraron.</p>
+</section>
+
+<!-- 5c. Órdenes por solicitante y prioridad -->
+<section style="background: #ffffff; border: 1px solid #e3e5e9; border-radius: 14px; overflow: hidden">
+<div style="padding: 14px 18px; border-bottom: 1px solid #e3e5e9; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+<div>
+<h2 style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 17px; letter-spacing: 0.5px; text-transform: uppercase">Órdenes de trabajo por solicitante</h2>
+<p style="margin: 3px 0 0; font-size: 13px; color: #5a6066">Quién pidió las órdenes en el período y con qué prioridad.</p>
+</div>
+<div style="display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: #3d4248">
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 12px; border-radius: 3px; background: #E10600"></span>Urgente</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 12px; border-radius: 3px; background: #d9920a"></span>Programable</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 12px; border-radius: 3px; background: #1f8a5b"></span>Preventiva</span>
+</div>
+</div>
+<div style="overflow-x: auto">
+<table class="m-tarjetas" style="width: 100%; min-width: 860px; border-collapse: collapse; font-size: 13.5px">
+<thead>
+<tr>
+<th scope="col" style="background: #f5f6f7; color: #3d4248; text-align: left; font-weight: 600; font-size: 12px; padding: 10px 14px; border-bottom: 1px solid #d2d6db">Solicitante</th>
+<th scope="col" style="background: #f5f6f7; color: #B00500; text-align: right; font-weight: 700; font-size: 12px; padding: 10px 14px; border-bottom: 1px solid #d2d6db">Urgentes</th>
+<th scope="col" style="background: #f5f6f7; color: #8a5f06; text-align: right; font-weight: 700; font-size: 12px; padding: 10px 14px; border-bottom: 1px solid #d2d6db">Programables</th>
+<th scope="col" style="background: #f5f6f7; color: #1f6b47; text-align: right; font-weight: 700; font-size: 12px; padding: 10px 14px; border-bottom: 1px solid #d2d6db">Preventivas</th>
+<th scope="col" style="background: #f5f6f7; color: #3d4248; text-align: right; font-weight: 600; font-size: 12px; padding: 10px 14px; border-bottom: 1px solid #d2d6db">Total</th>
+<th scope="col" style="background: #f5f6f7; color: #3d4248; text-align: left; font-weight: 600; font-size: 12px; padding: 10px 14px; border-bottom: 1px solid #d2d6db; width: 32%">Distribución</th>
+<th scope="col" style="background: #f5f6f7; color: #3d4248; text-align: right; font-weight: 600; font-size: 12px; padding: 10px 14px; border-bottom: 1px solid #d2d6db">Pendientes</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{solRows}}" as="x" hint-placeholder-count="6">
+<tr>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eef0f2"><div style="font-weight: 600">{{x.name}}</div><div style="font-size: 11.5px; color: #5a6066">{{x.area}}</div></td>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eef0f2; text-align: right; font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 600; color: {{x.cR}}">{{x.r}}</td>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eef0f2; text-align: right; font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 600; color: {{x.cA}}">{{x.a}}</td>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eef0f2; text-align: right; font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 600; color: {{x.cV}}">{{x.v}}</td>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eef0f2; text-align: right; font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 700">{{x.t}}</td>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eef0f2"><div style="display: flex; height: 14px; gap: 2px; background: #f1f2f4; border-radius: 7px; overflow: hidden"><div style="background: #E10600; width: {{x.wR}}"></div><div style="background: #d9920a; width: {{x.wA}}"></div><div style="background: #1f8a5b; width: {{x.wV}}"></div></div></td>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eef0f2; text-align: right; white-space: nowrap; color: {{x.pColor}}; font-weight: 600">{{x.p}}</td>
+</tr>
+</sc-for>
+<tr style="background: #f5f6f7">
+<td style="padding: 11px 14px; font-weight: 700">Total</td>
+<td style="padding: 11px 14px; text-align: right; font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 700; color: #B00500">{{solTot.r}}</td>
+<td style="padding: 11px 14px; text-align: right; font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 700; color: #8a5f06">{{solTot.a}}</td>
+<td style="padding: 11px 14px; text-align: right; font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 700; color: #1f6b47">{{solTot.v}}</td>
+<td style="padding: 11px 14px; text-align: right; font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 700">{{solTot.t}}</td>
+<td style="padding: 11px 14px; font-size: 12.5px; color: #3d4248">{{solTot.mix}}</td>
+<td style="padding: 11px 14px; text-align: right; font-weight: 700">{{solTot.p}}</td>
+</tr>
+</tbody>
+</table>
+</div>
+<sc-if value="{{noSol}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 12px 18px; font-size: 14px; color: #5a6066">No se pidieron órdenes en este período.</p></sc-if>
+<p style="margin: 0; padding: 10px 18px 14px; font-size: 12px; color: #5a6066">Urgente = roja, programable = amarilla, preventiva = verde. «Pendientes» son las que esa persona pidió y todavía no se cierran.</p>
+</section>
+
+<!-- 6. Evolución mes a mes -->
+<section style="background: #ffffff; border: 1px solid #e3e5e9; border-radius: 14px; overflow: hidden">
+<div style="padding: 14px 18px; border-bottom: 1px solid #e3e5e9; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+<div>
+<h2 style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 17px; letter-spacing: 0.5px; text-transform: uppercase">Evolución mes a mes</h2>
+<p style="margin: 3px 0 0; font-size: 13px; color: #5a6066">{{evoHelp}}</p>
+</div>
+<div role="group" aria-label="Vista" style="display: flex; border: 1px solid #d2d6db; border-radius: 10px; overflow: hidden">
+<button type="button" onClick="{{evoHeat}}" aria-pressed="{{evoHeatOn}}" style="{{evoHeatStyle}}">Fallas por máquina</button>
+<button type="button" onClick="{{evoLine}}" aria-pressed="{{evoLineOn}}" style="{{evoLineStyle}}">Órdenes por máquina</button>
+</div>
+</div>
+<div style="padding: 16px 18px">
+
+<sc-if value="{{isHeat}}" hint-placeholder-val="{{ true }}">
+<div style="overflow-x: auto">
+<div style="min-width: 640px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: grid; grid-template-columns: {{trendCols}}; gap: 4px; align-items: end; padding-bottom: 6px; border-bottom: 1.5px solid #e3e5e9; font-size: 11.5px; font-weight: 600; color: #3d4248">
+<div>Máquina</div>
+<sc-for list="{{trendMonths}}" as="mh" hint-placeholder-count="6"><div style="text-align: center">{{mh.label}}</div></sc-for>
+<div style="text-align: right">Total</div>
+<div style="text-align: right">Último mes vs antes</div>
+</div>
+<sc-for list="{{trendRows}}" as="tr" hint-placeholder-count="8">
+<div style="display: grid; grid-template-columns: {{trendCols}}; gap: 4px; align-items: center; padding: 3px 0; border-bottom: 1px solid #eef0f2">
+<div style="font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{tr.name}}</div>
+<sc-for list="{{tr.cells}}" as="c" hint-placeholder-count="6"><button type="button" onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" aria-label="{{c.title}}" title="{{c.title}}" style="height: 34px; width: 100%; padding: 0; border-radius: 6px; font-size: 13px; font-weight: 700; background: {{c.bg}}; color: {{c.fg}}; border: {{c.border}}; box-sizing: border-box">{{c.txt}}</button></sc-for>
+<div style="text-align: right; font-size: 13.5px; font-weight: 700">{{tr.total}}</div>
+<div style="text-align: right; font-size: 12.5px; font-weight: 600; color: {{tr.trendColor}}">{{tr.trend}}</div>
+</div>
+</sc-for>
+</div>
+</div>
+<sc-if value="{{cellSel.show}}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 14px; background: #f5f6f7; border: 1px solid #d2d6db; border-radius: 10px; overflow: hidden">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border-bottom: 1px solid #e3e5e9; flex-wrap: wrap">
+<div><b style="font-size: 14px">{{cellSel.title}}</b> <span style="font-size: 12.5px; color: #5a6066">· {{cellSel.sub}}</span></div>
+<button type="button" onClick="{{closeCell}}" aria-label="Cerrar detalle" style="width: 40px; height: 40px; border: 1px solid #d2d6db; background: #ffffff; border-radius: 8px; color: #5a6066; font-size: 16px">✕</button>
+</div>
+<sc-for list="{{cellSel.rows}}" as="f" hint-placeholder-count="2">
+<div style="padding: 10px 14px; border-bottom: 1px solid #e3e5e9; background: #ffffff; display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 12px; align-items: center">
+<span style="display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 11.5px; font-weight: 700; background: {{f.pBg}}; color: {{f.pFg}}; justify-self: start">{{f.prio}}</span>
+<div style="min-width: 0"><div style="font-size: 13.5px">{{f.rep}}</div><div style="font-size: 11.5px; color: #5a6066">{{f.num}} · {{f.ini}} · {{f.codeDesc}} · atiende {{f.resp}}</div></div>
+<div style="text-align: right; font-size: 12.5px"><b style="color: {{f.estColor}}">{{f.est}}</b><div style="color: #5a6066">{{f.dur}}</div></div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<p style="margin: 12px 0 0; font-size: 12px; color: #5a6066">{{trendNote}}</p>
+</sc-if>
+
+<sc-if value="{{isLine}}" hint-placeholder-val="{{ false }}">
+<div role="group" aria-label="Máquinas a destacar" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px">
+<sc-for list="{{lineChips}}" as="ch" hint-placeholder-count="8"><button type="button" onClick="{{ch.pick}}" aria-pressed="{{ch.pressed}}" style="{{ch.style}}"><span style="width: 16px; height: 4px; border-radius: 2px; background: {{ch.color}}"></span>{{ch.name}} <span style="font-size: 11.5px; color: #5a6066; font-weight: 500">{{ch.total}}</span></button></sc-for>
+</div>
+<div style="overflow-x: auto">
+<div style="min-width: 620px; position: relative">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 340" role="img" aria-label="{{lineAria}}" style="width: 100%; height: auto; display: block">
+<sc-for list="{{lineMonths}}" as="lv" hint-placeholder-count="6">
+<line x1="{{lv.x}}" x2="{{lv.x}}" y1="26" y2="250" style="stroke: #eef0f2; stroke-width: 1px; stroke-dasharray: 3 4"></line>
+</sc-for>
+<sc-for list="{{lineTicks}}" as="t" hint-placeholder-count="5">
+<line x1="70" x2="870" y1="{{t.y}}" y2="{{t.y}}" style="stroke: #e6e8eb; stroke-width: 1px"></line>
+</sc-for>
+<line x1="70" x2="70" y1="26" y2="250" style="stroke: #949aa1; stroke-width: 1px"></line>
+<line x1="70" x2="870" y1="250" y2="250" style="stroke: #949aa1; stroke-width: 1px"></line>
+<sc-for list="{{lineSeries}}" as="ls" hint-placeholder-count="3">
+<path d="{{ls.d}}" style="{{ls.sStyle}}"></path>
+<path d="{{ls.dLast}}" style="{{ls.dStyle}}"></path>
+<sc-for list="{{ls.pts}}" as="pt" hint-placeholder-count="6"><circle cx="{{pt.x}}" cy="{{pt.y}}" r="5" style="{{pt.cStyle}}"></circle></sc-for>
+</sc-for>
+</svg>
+<div aria-hidden="true" style="position: absolute; left: 1.4%; top: 40%; transform: translate(-50%, -50%) rotate(-90deg); white-space: nowrap; font-size: 12px; font-weight: 600; color: #3d4248">N° de órdenes</div>
+<sc-for list="{{lineTicks}}" as="t" hint-placeholder-count="5"><span aria-hidden="true" style="position: absolute; left: 3%; width: 3.8%; text-align: right; transform: translateY(-50%); font-size: 11.5px; color: #5a6066; top: {{t.top}}">{{t.v}}</span></sc-for>
+<sc-for list="{{lineMonths}}" as="lm" hint-placeholder-count="6"><div aria-hidden="true" style="position: absolute; top: 77%; transform: translateX(-50%); text-align: center; line-height: 1.25; white-space: nowrap; left: {{lm.left}}"><div style="font-size: 13px; font-weight: 700">{{lm.full}}</div><div style="font-size: 11px; color: #5a6066">{{lm.year}}</div></div></sc-for>
+<sc-for list="{{lineSeries}}" as="ls" hint-placeholder-count="3"><sc-for list="{{ls.pts}}" as="pt" hint-placeholder-count="6"><span aria-hidden="true" style="position: absolute; transform: translate(-50%, -100%); font-size: 12px; font-weight: 700; background: rgba(255,255,255,.9); padding: 0 3px; border-radius: 3px; left: {{pt.left}}; top: {{pt.top}}; color: {{pt.color}}">{{pt.v}}</span></sc-for></sc-for>
+</div>
+</div>
+<p style="margin: 8px 0 0; font-size: 12px; color: #5a6066">Toca una máquina arriba para resaltar su línea (hasta 4). * Mes en curso, todavía incompleto.</p>
+</sc-if>
+
+</div>
+</section>
+
+<!-- 7. Insumos -->
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<section style="flex: 1 1 440px; min-width: 0; background: #ffffff; border: 1px solid #e3e5e9; border-radius: 14px; overflow: hidden">
+<div style="padding: 14px 18px; border-bottom: 1px solid #e3e5e9">
+<h2 style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 17px; letter-spacing: 0.5px; text-transform: uppercase">Insumos pendientes por entregar</h2>
+<p style="margin: 3px 0 0; font-size: 13px; color: #5a6066">Órdenes de Suministro que aún no se cierran.</p>
+</div>
+<div style="padding: 8px 18px 16px">
+<sc-for list="{{osPend}}" as="s" hint-placeholder-count="4">
+<div style="padding: 10px 0; border-bottom: 1px solid #eef0f2; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center">
+<div style="min-width: 0"><div style="font-size: 14px; font-weight: 600">{{s.que}}</div><div style="font-size: 12px; color: #5a6066">{{s.num}} · {{s.maq}} · pidió {{s.sol}}</div></div>
+<div style="text-align: right"><div style="font-size: 13px; font-weight: 700; color: {{s.ageColor}}">hace {{s.age}}</div><div style="font-size: 11.5px; color: {{s.stColor}}">{{s.st}}</div></div>
+</div>
+</sc-for>
+<sc-if value="{{noOsPend}}" hint-placeholder-val="{{ false }}"><p style="margin: 10px 0 0; font-size: 14px; color: #1f6b47; font-weight: 600">No hay insumos pendientes.</p></sc-if>
+</div>
+</section>
+
+<section style="flex: 1.4 1 560px; min-width: 0; background: #ffffff; border: 1px solid #e3e5e9; border-radius: 14px; overflow: hidden">
+<div style="padding: 14px 18px; border-bottom: 1px solid #e3e5e9">
+<h2 style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 17px; letter-spacing: 0.5px; text-transform: uppercase">Lo que más se pide</h2>
+<p style="margin: 3px 0 0; font-size: 13px; color: #5a6066">Insumos y repuestos de las Órdenes de Suministro del período.</p>
+</div>
+<div style="overflow-x: auto">
+<table class="m-tarjetas" style="width: 100%; min-width: 600px; border-collapse: collapse; font-size: 13px">
+<thead>
+<tr>
+<th scope="col" style="background: #f5f6f7; color: #3d4248; text-align: left; font-weight: 600; font-size: 12px; padding: 10px 12px; border-bottom: 1px solid #d2d6db">Insumo</th>
+<th scope="col" style="background: #f5f6f7; color: #3d4248; text-align: left; font-weight: 600; font-size: 12px; padding: 10px 12px; border-bottom: 1px solid #d2d6db">Para qué máquinas</th>
+<th scope="col" style="background: #f5f6f7; color: #3d4248; text-align: right; font-weight: 600; font-size: 12px; padding: 10px 12px; border-bottom: 1px solid #d2d6db">Veces pedido</th>
+<th scope="col" style="background: #f5f6f7; color: #3d4248; text-align: right; font-weight: 600; font-size: 12px; padding: 10px 12px; border-bottom: 1px solid #d2d6db">Cantidad total</th>
+<th scope="col" style="background: #f5f6f7; color: #3d4248; text-align: right; font-weight: 600; font-size: 12px; padding: 10px 12px; border-bottom: 1px solid #d2d6db">Tarda en llegar</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{parts}}" as="q" hint-placeholder-count="6">
+<tr>
+<td style="padding: 10px 12px; border-bottom: 1px solid #eef0f2"><div style="font-weight: 600">{{q.ref}}</div><div style="font-size: 11.5px; color: #5a6066">{{q.marca}}</div></td>
+<td style="padding: 10px 12px; border-bottom: 1px solid #eef0f2; color: #3d4248; font-size: 12.5px">{{q.maqs}}</td>
+<td style="padding: 10px 12px; border-bottom: 1px solid #eef0f2; text-align: right">{{q.n}}</td>
+<td style="padding: 10px 12px; border-bottom: 1px solid #eef0f2; text-align: right; font-weight: 600; white-space: nowrap">{{q.cant}}</td>
+<td style="padding: 10px 12px; border-bottom: 1px solid #eef0f2; text-align: right; white-space: nowrap">{{q.lead}}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+
+<div style="color: #5a6066; font-size: 12px; text-align: center; margin-top: 6px; line-height: 1.6">Fuente: {{dataSource}}. Pulsa «¿Cómo se calcula?» arriba para ver las fórmulas.</div>
+
+</div>
+</div></script>
 
   <div class="toast hidden" id="toast" role="status"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="config.js"></script>
   <script src="comun.js"></script>
   <script src="dashboard.js"></script>

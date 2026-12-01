@@ -125,14 +125,7 @@ fieldset { border: none; margin: 0; padding: 0; min-width: 0; }
 /* ================= DASHBOARD ================= */
 .filtros { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 18px; }
 .filtros .campo { flex: 1; min-width: 140px; }
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 18px; }
-.kpi { background: #fff; border-radius: var(--r-lg); padding: 18px; box-shadow: var(--sombra); }
-.kpi b { display: block; font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; margin-top: 4px; }
-.kpi b.alarma { color: var(--rojo); }
-.kpi small { color: var(--gris-600); font-size: 13px; }
-.graficas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 18px; }
-.graficas .card h2, .card > h2 { margin: 0 0 12px; font-size: 18px; }
-.lienzo { position: relative; height: 280px; }
+.card > h2 { margin: 0 0 12px; font-size: 18px; }
 
 /* ================= LOGIN / DIÁLOGO / TOAST ================= */
 .auth { min-height: 100vh; display: grid; place-items: center; align-content: center; gap: 28px; padding: 24px 16px; }
@@ -178,7 +171,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 }
 
 /* ================= CELULARES ================= */
-@media (max-width: 900px) { .graficas { grid-template-columns: 1fr; } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
   /* Arriba solo el logo y el usuario; el menú queda fijo abajo, como en las apps del celular */
   .topbar-inner { gap: 8px 16px; flex-wrap: nowrap; padding: 8px 12px; }
@@ -354,9 +347,5 @@ label.btn.cargando { opacity: .6; pointer-events: none; }
   #tabla td:has(.btn) { grid-column: 1 / -1; }
   #tabla td:has(.btn)::before { content: none; }
   #tabla td:has(.btn) .btn { width: 100%; justify-content: center; }
-  /* Indicadores del dashboard: dos por fila */
-  .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .kpi { padding: 12px; }
-  .kpi b { font-size: 26px; }
-  .kpi small { font-size: 12px; }
 }
+
