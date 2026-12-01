@@ -183,6 +183,11 @@ const totalOS = (items) => {
   return `<p class="total-os">Total de la orden: <b>${con.length ? pesos(con.reduce((s, i) => s + Number(i.costo_total), 0)) : "—"}</b></p>`;
 };
 
+// Observaciones (sql/40 en la OS, sql/53 en la OT): solo el responsable las escribe; los demás las leen
+const obs = (o, tipo) => trabaja(o) ? `<label class="campo no-imprimir" style="margin-top:12px"><span>Observaciones del responsable</span>
+    <textarea id="txtObs" rows="2" maxlength="500" placeholder="${tipo === "os" ? "Ej.: el material está en almacén pero no han pasado por él" : "Ej.: se cambió el rodamiento; queda pendiente revisar la banda"}">${esc(o.observaciones ?? "")}</textarea></label>
+    <div class="acciones-fila no-imprimir" style="justify-content:flex-end"><button type="button" class="btn btn-sec" id="btnObs" data-${tipo}="${o.id}">Guardar observaciones</button></div>`
+  : o.observaciones ? `<div style="margin-top:12px">${texto("Observaciones del responsable", o.observaciones)}</div>` : "";
 const VISTA = {
   OT: (o) => cabecera("OT", "FO-OPE-001 · Versión 01", o.numero) +
     bloque(1, "info", "Información general", datos(
@@ -198,6 +203,7 @@ const VISTA = {
       datoHtml("Permisos de trabajo", enlaces("PT", o.permisos_trabajo, (x) => x.numero)))) +
     // OT anteriores a la bandeja: se siguen viendo sus firmas
     (o.autorizado_por || o.entregado_por || o.recibido_por ? bloque(5, "firma", "Firmas (formato anterior)", firmas(o)) : "") +
+    obs(o, "ot") +
     // El responsable la pone En proceso cuando empieza a trabajarla (sql/47_ot_en_proceso.sql)
     (trabaja(o) ? `<div class="acciones no-imprimir"><span></span>${o.estado === "Abierta" ? `<button type="button" class="btn btn-sec" id="btnEnProceso"
       data-ot="${o.id}" data-numero="${esc(o.numero)}">Poner en proceso</button>` : ""}<a class="btn btn-red btn-ico" href="registro.html?ot=${o.id}" target="_top">
@@ -217,10 +223,7 @@ const VISTA = {
           Listo para recoger en almacén</label>
         ${o.estado === "Abierta" ? `<button type="button" class="btn btn-sec" id="btnEnProceso" data-os="${o.id}" data-numero="${esc(o.numero)}">Poner en proceso</button>` : ""}</div>` : "") +
       // Observaciones (sql/40): solo el responsable las escribe; los demás las leen
-      (trabaja(o) ? `<label class="campo no-imprimir" style="margin-top:12px"><span>Observaciones del responsable</span>
-        <textarea id="txtObs" rows="2" maxlength="500" placeholder="Ej.: el material está en almacén pero no han pasado por él">${esc(o.observaciones ?? "")}</textarea></label>
-        <div class="acciones-fila no-imprimir" style="justify-content:flex-end"><button type="button" class="btn btn-sec" id="btnObs" data-os="${o.id}">Guardar observaciones</button></div>`
-        : o.observaciones ? `<div style="margin-top:12px">${texto("Observaciones del responsable", o.observaciones)}</div>` : "")) +
+      obs(o, "os")) +
     bloque(2, "caja", "Ítems solicitados", tabla(["Máquina", "Referencia", "Marca", "Código", "Cantidad", "Medida", "Costo unitario (almacén)", "Costo total (almacén)", "Proveedor (almacén)", "Función", "Stock",
       ...(corrige(o) ? [""] : [])],
       [...o.os_items].sort((a, b) => a.id - b.id).map((i) => [i.maquina, i.referencia, i.marca, i.codigo, i.cantidad, i.medida,
@@ -545,7 +548,8 @@ $("detalle").onclick = async (e) => {
   const ob = e.target.closest("#btnObs");
   if (ob) {
     ob.disabled = true;
-    const { error } = await db.rpc("guardar_observaciones_os", { os: Number(ob.dataset.os), texto: $("txtObs").value });
+    const { error } = ob.dataset.ot ? await db.rpc("guardar_observaciones_ot", { ot: Number(ob.dataset.ot), texto: $("txtObs").value })
+      : await db.rpc("guardar_observaciones_os", { os: Number(ob.dataset.os), texto: $("txtObs").value });
     if (error) { ob.disabled = false; return aviso(error.message, true); }
     aviso("Observaciones guardadas");
     return recargar();
@@ -633,7 +637,7 @@ $("btnExcel").onclick = async () => {
       "Códigos de falla": o.ot_lineas.map((l) => `${String(l.codigo_falla).padStart(2, "0")} ${l.codigos_falla?.descripcion ?? ""}`).join("; "),
       "Reporte de falla": o.ot_lineas.map((l) => l.reporte).join("; "),
       "Requiere ATS": siNo(o.requiere_ats), "Requiere permiso": siNo(o.requiere_permiso),
-      "Estado": o.estado, "Cerrada": hora(o.cerrada_en), "Horas hasta el cierre": horasEntre(o.creado_en, o.cerrada_en),
+      "Estado": o.estado, "Observaciones": o.observaciones ?? "", "Cerrada": hora(o.cerrada_en), "Horas hasta el cierre": horasEntre(o.creado_en, o.cerrada_en),
     }));
     // Una fila por ítem, con los datos de su OS: así se suman costos y cantidades con filtros de Excel
     const filasOS = os.data.flatMap((o) => (o.os_items.length ? [...o.os_items].sort((a, b) => a.id - b.id) : [{}]).map((i) => ({

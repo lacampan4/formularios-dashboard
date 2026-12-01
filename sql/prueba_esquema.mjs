@@ -849,4 +849,19 @@ await db.exec(`update ats set estado = 'Cerrada', cerrada_en = now() where id = 
 await comoUsuario();
 await assert.rejects(db.query("select agregar_dia('ATS', $1, '{}')", [ats48]), /ya está cerrado/);
 await db.exec("reset role");
+// Observaciones del responsable en la OT (53): solo él, solo con la OT sin cerrar
+await db.exec(readFileSync(`${dir}/53_ot_observaciones.sql`, "utf8"));
+await db.exec(readFileSync(`${dir}/53_ot_observaciones.sql`, "utf8"));   // se puede volver a ejecutar
+await comoUsuario();
+const ot53 = await val("select id from ordenes_trabajo where numero = $1", [await ot({ maquina: "Platina", prioridad: "Verde", responsable: PROD }, linea)]);
+await assert.rejects(db.query("select guardar_observaciones_ot($1, 'x')", [ot53]), /Solo el responsable/);   // quien pidió no
+await comoUsuario(PROD);
+await db.query("select guardar_observaciones_ot($1, $2)", [ot53, "  Se cambió el rodamiento  "]);
+assert.deepEqual((await db.query("select observaciones, observaciones_en is not null en from ordenes_trabajo where id = $1", [ot53])).rows[0],
+  { observaciones: "Se cambió el rodamiento", en: true });
+await assert.rejects(db.query("select guardar_observaciones_ot($1, $2)", [ot53, "x".repeat(501)]), /observaciones_check/);
+await assert.rejects(db.query("update ordenes_trabajo set observaciones = 'x' where id = $1", [ot53]), /permission denied/);
+await db.query("select cerrar_ot($1)", [ot53]);
+await assert.rejects(db.query("select guardar_observaciones_ot($1, 'y')", [ot53]), /no está cerrada/);
+await db.exec("reset role");
 console.log("OK: todas las pruebas del esquema pasaron");

@@ -114,6 +114,63 @@ async function cargarMaquinas() {
   pintarMaquinas();
 }
 pintarMaquinas();
+
+// Menú de máquinas con submenús: las que empiezan con la misma palabra (MONTACARGAS …) salen juntas en
+// un submenú al lado, al pasar el mouse. El <select> sigue guardando el valor (validación, teclado y celular
+// usan la lista normal); el menú, solo con mouse, solo reemplaza la lista desplegable al hacer clic con el mouse.
+const menuMaq = document.createElement("div");
+menuMaq.className = "menu-maq"; menuMaq.hidden = true; menuMaq.setAttribute("role", "menu");
+const subMaq = menuMaq.cloneNode(); subMaq.classList.add("sub");
+document.body.append(menuMaq, subMaq);
+let selMaq = null;
+const cerrarMenuMaq = () => { menuMaq.hidden = subMaq.hidden = true; selMaq = null; };
+const itemMaq = (o) => `<button type="button" role="menuitem" data-v="${esc(o.value)}"${o.value === selMaq.value ? ' aria-current="true"' : ""}>${esc(o.text)}</button>`;
+function abrirMenuMaq(sel) {
+  selMaq = sel;
+  const ops = [...sel.options], palabra = (o) => o.value && o.value !== "nueva" ? o.text.split(/\s+/)[0].toUpperCase() : null;
+  const cuenta = {}; ops.forEach((o) => { const p = palabra(o); if (p) cuenta[p] = (cuenta[p] ?? 0) + 1; });
+  const hechos = new Set();
+  menuMaq.innerHTML = ops.map((o) => {
+    const p = palabra(o);
+    if (!p || cuenta[p] < 2) return itemMaq(o);
+    if (hechos.has(p)) return "";
+    hechos.add(p);
+    return `<button type="button" role="menuitem" aria-haspopup="true" class="maq-grupo" data-grupo="${esc(p)}">${esc(p)} (${cuenta[p]})<span aria-hidden="true">›</span></button>`;
+  }).join("");
+  const r = sel.getBoundingClientRect();
+  Object.assign(menuMaq.style, { left: r.left + "px", top: r.bottom + 4 + "px", minWidth: r.width + "px", maxHeight: Math.max(200, innerHeight - r.bottom - 16) + "px" });
+  subMaq.hidden = true; menuMaq.hidden = false;
+}
+function abrirSubMaq(btn) {
+  menuMaq.querySelectorAll(".maq-grupo").forEach((b) => b.classList.toggle("activo", b === btn));
+  subMaq.innerHTML = [...selMaq.options].filter((o) => o.value && o.text.split(/\s+/)[0].toUpperCase() === btn.dataset.grupo).map(itemMaq).join("");
+  subMaq.hidden = false;
+  const r = btn.getBoundingClientRect(), w = subMaq.offsetWidth;
+  Object.assign(subMaq.style, { left: (r.right + w > innerWidth ? r.left - w : r.right) + "px", top: Math.max(8, Math.min(r.top, innerHeight - subMaq.offsetHeight - 8)) + "px" });
+}
+document.addEventListener("mousedown", (e) => {
+  const sel = e.target.closest("#otMaquina, .sel-maquina");
+  if (sel && e.button === 0 && !sel.disabled && matchMedia("(hover: hover)").matches) { e.preventDefault(); sel.focus(); return selMaq === sel ? cerrarMenuMaq() : abrirMenuMaq(sel); }
+  if (!e.target.closest(".menu-maq")) cerrarMenuMaq();
+});
+menuMaq.addEventListener("mouseover", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.classList.contains("maq-grupo")) abrirSubMaq(b);
+  else { subMaq.hidden = true; menuMaq.querySelectorAll(".maq-grupo.activo").forEach((g) => g.classList.remove("activo")); }
+});
+[menuMaq, subMaq].forEach((m) => m.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.classList.contains("maq-grupo")) return abrirSubMaq(b);   // en pantalla táctil, el clic abre el submenú
+  const sel = selMaq;
+  sel.value = b.dataset.v; cerrarMenuMaq(); sel.focus();
+  sel.dispatchEvent(new Event("change", { bubbles: true })); sel.dispatchEvent(new Event("input", { bubbles: true }));
+}));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && selMaq) { const s = selMaq; cerrarMenuMaq(); s.focus(); } });
+addEventListener("resize", cerrarMenuMaq);
+addEventListener("scroll", (e) => { if (!e.target.closest?.(".menu-maq")) cerrarMenuMaq(); }, true);
+
 $("osArea").innerHTML = opciones(FRENTES.map((f) => ({ v: f.area, t: `${f.area} (${f.frente})` })), "Seleccione");
 const SINO = opciones([{ v: "true", t: "Sí" }, { v: "false", t: "No" }], "—");
 // ---------------- Permiso: preguntas del FR-SST-039 completo (config.js, PERMISO_*) ----------------

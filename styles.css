@@ -305,3 +305,12 @@ label.btn.cargando { opacity: .6; pointer-events: none; }
 /* OS: casilla del responsable "Listo para recoger en bodega" (sql/33) */
 .casilla-listo { font-weight: 600; margin-right: auto; }
 .casilla-listo input { width: 22px; height: 22px; min-height: 22px; accent-color: var(--ok); }
+
+/* ================= MENÚ DE MÁQUINAS CON SUBMENÚS (registro.js) ================= */
+.menu-maq { position: fixed; z-index: 50; background: #fff; border: 1px solid var(--gris-200); border-radius: 8px; box-shadow: var(--sombra); padding: 4px; overflow-y: auto; max-width: min(360px, 90vw); }
+.menu-maq.sub { max-height: 60vh; }
+.menu-maq button { display: flex; justify-content: space-between; gap: 12px; width: 100%; text-align: left; background: none; border: 0; border-radius: var(--r-sm); padding: 8px 10px; font: 14px "Poppins", sans-serif; color: var(--negro); cursor: pointer; }
+.menu-maq button:hover, .menu-maq button.activo { background: var(--rojo-claro); }
+.menu-maq button[aria-current] { font-weight: 600; color: var(--rojo-osc); }
+.menu-maq .maq-grupo { font-weight: 600; }
+.menu-maq button span { display: inline; margin: 0; }
