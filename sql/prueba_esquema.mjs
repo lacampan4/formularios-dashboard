@@ -864,4 +864,30 @@ await assert.rejects(db.query("update ordenes_trabajo set observaciones = 'x' wh
 await db.query("select cerrar_ot($1)", [ot53]);
 await assert.rejects(db.query("select guardar_observaciones_ot($1, 'y')", [ot53]), /no está cerrada/);
 await db.exec("reset role");
+// El responsable edita la OT (54): máquina, prioridad y líneas; queda historial; no con la OT cerrada
+await db.exec(readFileSync(`${dir}/54_ot_editar.sql`, "utf8"));
+await db.exec(readFileSync(`${dir}/54_ot_editar.sql`, "utf8"));   // se puede volver a ejecutar
+await comoUsuario();
+const ot54 = await val("select id from ordenes_trabajo where numero = $1", [await ot({ maquina: "Platina", prioridad: "Verde", responsable: PROD }, linea)]);
+const lineas54 = JSON.stringify([{ codigo_falla: 83, reporte: "  Se reventó la manguera  " }, { codigo_falla: 83, reporte: "Y fuga en el acople" }]);
+await assert.rejects(db.query("select editar_ot($1, 'Formadora 1', 'Rojo', $2)", [ot54, lineas54]), /Solo el responsable/);   // quien la pidió no
+await comoUsuario(PROD);
+await assert.rejects(db.query("select editar_ot($1, 'Platina', 'Verde', '[]')", [ot54]), /al menos un código/);
+await assert.rejects(db.query("select editar_ot($1, 'NO EXISTE', 'Verde', $2)", [ot54, lineas54]), /no está en la lista/);
+await assert.rejects(db.query("select editar_ot($1, 'Platina', 'Morado', $2)", [ot54, lineas54]), /check/);
+await db.query("select editar_ot($1, 'Formadora 1', 'Rojo', $2, 'Era otra máquina')", [ot54, lineas54]);
+assert.deepEqual((await db.query("select maquina, prioridad from ordenes_trabajo where id = $1", [ot54])).rows[0], { maquina: "Formadora 1", prioridad: "Rojo" });
+assert.deepEqual((await db.query("select reporte from ot_lineas where ot_id = $1 order by id", [ot54])).rows.map((r) => r.reporte), ["Se reventó la manguera", "Y fuga en el acople"]);
+const c54 = (await db.query("select detalle, antes, despues, por from ot_correcciones where ot_id = $1", [ot54])).rows;
+assert.equal(c54.length, 1);
+assert.equal(c54[0].detalle, "Era otra máquina"); assert.equal(c54[0].por, PROD);
+assert.equal(c54[0].antes.maquina, "Platina"); assert.equal(c54[0].despues.prioridad, "Rojo"); assert.equal(c54[0].despues.lineas.length, 2);
+await assert.rejects(db.query("select editar_ot($1, 'Formadora 1', 'Rojo', $2)", [ot54, lineas54]), /No cambió nada/);
+await assert.rejects(db.query("update ordenes_trabajo set prioridad = 'Verde' where id = $1", [ot54]), /permission denied/);
+await assert.rejects(db.query("insert into ot_correcciones (ot_id, antes, despues) values ($1, '{}', '{}')", [ot54]), /permission denied/);
+await db.query("select cerrar_ot($1)", [ot54]);
+await assert.rejects(db.query("select editar_ot($1, 'Platina', 'Verde', $2)", [ot54, lineas54]), /no está cerrada/);
+await comoUsuario();   // quien la pidió ve el historial
+assert.equal(await val("select count(*)::int from ot_correcciones where ot_id = $1", [ot54]), 1);
+await db.exec("reset role");
 console.log("OK: todas las pruebas del esquema pasaron");

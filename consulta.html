@@ -88,6 +88,25 @@
     </form>
   </dialog>
 
+  <!-- El responsable edita la OT mientras no esté cerrada (editar_ot, sql/54_ot_editar.sql) -->
+  <dialog id="dlgEditarOT" class="dlg-corregir" aria-labelledby="tituloEditarOT">
+    <form id="formEditarOT">
+      <h3 id="tituloEditarOT" style="margin:0">Editar orden de trabajo</h3>
+      <div class="grid grid-2">
+        <label class="campo"><span class="req">Máquina</span><select name="maquina" required></select></label>
+        <label class="campo"><span class="req">Prioridad</span><select name="prioridad" required></select></label>
+      </div>
+      <div id="lineasOT" class="lineas-ot"></div>
+      <button type="button" class="btn btn-sec" id="agregarLineaOT" style="align-self:flex-start">+ Agregar código de falla</button>
+      <label class="campo"><span>Por qué se cambia (opcional)</span><textarea name="motivo" maxlength="500" placeholder="Ej.: la máquina que se escogió no era"></textarea></label>
+      <p class="nota" style="margin:0">Lo que había antes queda en el historial de la orden, con quién y cuándo lo cambió.</p>
+      <div class="acciones-fila" style="justify-content:flex-end">
+        <button type="button" class="btn btn-sec" id="cancelarEditarOT">Cancelar</button>
+        <button type="submit" class="btn btn-red">Guardar cambios</button>
+      </div>
+    </form>
+  </dialog>
+
   <div class="toast hidden" id="toast" role="status"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>

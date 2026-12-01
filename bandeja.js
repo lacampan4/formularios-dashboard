@@ -63,7 +63,7 @@ async function cargar() {
       <td>${esc(o.donde)}</td>
       <td>${esc(nombres.get(o.creado_por) ?? "—")}</td>
       <td>${o.detalle}</td>
-      <td><span class="chip ${esc(o.estado)}">${esc(o.estado)}</span>${pendientes(o.toca, o)}</td>
+      <td><span class="chip ${esc(o.estado)}">${esc(o.estado)}</span>${o.tipo === "OS" ? entregaParcial(o) : ""}${pendientes(o.toca, o)}</td>
       <td><a class="btn ${o.toca.length ? "btn-red" : "btn-sec"}" href="consulta.html?bandeja#${o.tipo}/${o.id}" style="margin-bottom:8px">Abrir</a>${accion(o)}</td>
     </tr>`).join("") : `<tr><td class="vacio" colspan="8">No tiene órdenes ${{ sin_cerrar: "sin cerrar", Abierta: "abiertas", "En proceso": "en proceso", Cerrada: "cerradas" }[f.estado.value] ?? ""}</td></tr>`;
   etiquetar($("tabla"));

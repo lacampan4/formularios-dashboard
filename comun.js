@@ -18,6 +18,14 @@ const pesos = (n) => n === null || n === undefined || n === "" ? "—"
 // type=number toma el punto como decimal y guardaba 15,632 pesos.
 const aPesos = (t) => { const v = String(t ?? "").replace(/[$\s.]/g, "").replace(",", "."); return v === "" ? null : Number(v); };
 const numCO = (n) => n == null || n === "" ? "" : new Intl.NumberFormat("es-CO", { maximumFractionDigits: 4 }).format(n);
+// OS con entrega parcial: ya se entregó algo pero faltan ítems por entregar completos (sql/25).
+// Aviso junto al estado en la Bandeja, la Consulta y el detalle; el estado de la orden no cambia.
+const entregaParcial = (o) => {
+  const items = o.estado === "Cerrada" ? [] : o.os_items ?? [];
+  const faltan = items.filter((i) => !(Number(i.cantidad_entregada) >= Number(i.cantidad))).length;
+  return faltan && items.some((i) => Number(i.cantidad_entregada) > 0)
+    ? ` <span class="chip proceso">Entrega parcial · falta${faltan === 1 ? "" : "n"} ${faltan} ítem${faltan === 1 ? "" : "s"}</span>` : "";
+};
 const chip = (t) => `<span class="chip ${esc(t)}">${esc(t)}${PRIORIDADES[t] ? " · " + PRIORIDADES[t] : ""}</span>`;
 // Nombre con su frente y de qué se encarga (sql/16_usuarios_frentes.sql): "Fredy Verdugo (Mantenimiento · Mecánica de CTL's y slitters)"
 const quien = (u) => { const f = [u.frente, u.encargo].filter(Boolean).join(" · "); return f ? `${u.nombre} (${f})` : u.nombre; };

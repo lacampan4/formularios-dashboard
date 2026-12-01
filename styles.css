@@ -382,3 +382,11 @@ label.btn.cargando { opacity: .6; pointer-events: none; }
   .dc-espera-aviso { flex-wrap: wrap; }
   .dc-hueso-kpis { grid-template-columns: 1fr 1fr; }
 }
+
+/* Editar OT (consulta.js, sql/54): cada código con su reporte; en el historial, antes tachado y lo nuevo debajo */
+.lineas-ot { display: flex; flex-direction: column; gap: 12px; }
+.linea-ot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 12px; border: 1px solid var(--gris-200); border-radius: var(--r-md); background: var(--gris-50); }
+.linea-ot .campo { grid-column: 1; }
+.linea-ot [data-quitar-linea] { grid-column: 2; grid-row: 1; align-self: start; }
+.cambio-lineas { display: flex; flex-direction: column; gap: 2px; white-space: pre-line; }
+.cambio-lineas s { color: var(--gris-600); }

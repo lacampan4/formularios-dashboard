@@ -8,12 +8,12 @@ const DEF = {
     nombre: "Orden de Trabajo", tabla: "ordenes_trabajo", conEstado: true,
     lista: "id, numero, creado_en, prioridad, estado, maquina",
     fila: (o) => ({ numero: o.numero, prioridad: o.prioridad, detalle: o.maquina, estado: o.estado }),
-    detalle: "*, ot_lineas(codigo_falla, reporte, codigos_falla(descripcion)), ordenes_suministro!ordenes_suministro_ot_id_fkey(id, numero), ats!ats_ot_id_fkey(id, numero), permisos_trabajo!permisos_trabajo_ot_id_fkey(id, numero)",
+    detalle: "*, ot_lineas(codigo_falla, reporte, codigos_falla(descripcion)), ordenes_suministro!ordenes_suministro_ot_id_fkey(id, numero), ats!ats_ot_id_fkey(id, numero), permisos_trabajo!permisos_trabajo_ot_id_fkey(id, numero), ot_correcciones(*)",
   },
   OS: {
     nombre: "Orden de Suministro", tabla: "ordenes_suministro", conEstado: true,
-    lista: "id, numero, creado_en, prioridad, estado, area_solicitante",
-    fila: (o) => ({ numero: o.numero, prioridad: o.prioridad, detalle: o.area_solicitante, estado: o.estado }),
+    lista: "id, numero, creado_en, prioridad, estado, area_solicitante, os_items(cantidad, cantidad_entregada)",
+    fila: (o) => ({ numero: o.numero, prioridad: o.prioridad, detalle: o.area_solicitante, estado: o.estado, parcial: entregaParcial(o) }),
     detalle: "*, os_items(*, os_correcciones(*), os_entregas(*)), ordenes_trabajo!ordenes_suministro_ot_id_fkey(id, numero)",
   },
   ATS: {
@@ -30,6 +30,7 @@ const DEF = {
   },
 };
 let nombres = new Map(); // id de usuario -> nombre, para "Registrado por"
+let codigos = new Map();  // código de falla -> descripción, para el historial de la OT (se llena al editar o al abrir)
 
 // ---------------- Piezas del detalle ----------------
 const vacio = (v) => v === null || v === undefined || v === "";
@@ -188,6 +189,14 @@ const obs = (o, tipo) => trabaja(o) ? `<label class="campo no-imprimir" style="m
     <textarea id="txtObs" rows="2" maxlength="500" placeholder="${tipo === "os" ? "Ej.: el material está en almacén pero no han pasado por él" : "Ej.: se cambió el rodamiento; queda pendiente revisar la banda"}">${esc(o.observaciones ?? "")}</textarea></label>
     <div class="acciones-fila no-imprimir" style="justify-content:flex-end"><button type="button" class="btn btn-sec" id="btnObs" data-${tipo}="${o.id}">Guardar observaciones</button></div>`
   : o.observaciones ? `<div style="margin-top:12px">${texto("Observaciones del responsable", o.observaciones)}</div>` : "";
+// Cambios que hizo el responsable a la OT (sql/54): lo que había y lo nuevo, quién y cuándo
+const lineasTxt = (ls) => ls.map((l) => `${String(l.codigo_falla).padStart(2, "0")}${codigos.get(l.codigo_falla) ? " " + codigos.get(l.codigo_falla) : ""}: ${l.reporte}`).join("\n");
+const CAMBIO_OT = { maquina: "Máquina", prioridad: "Prioridad", lineas: "Código y reporte de falla" };
+const cambiosOT = (o) => (o.ot_correcciones ?? []).length ? tabla(["Fecha", "Cambió", "Por qué", "Cambios"],
+  [...o.ot_correcciones].sort((a, b) => a.en.localeCompare(b.en)).map((c) => [fecha(c.en), nombres.get(c.por) ?? "—", c.detalle ?? "—",
+    { html: Object.keys(c.despues).map((k) => k === "lineas"
+      ? `${CAMBIO_OT[k]}:<div class="cambio-lineas"><s>${esc(lineasTxt(c.antes[k]))}</s><b>${esc(lineasTxt(c.despues[k]))}</b></div>`
+      : `${esc(CAMBIO_OT[k] ?? k)}: ${esc(c.antes[k] ?? "—")} → <b>${esc(c.despues[k] ?? "—")}</b>`).join("<br>") }])) : "";
 const VISTA = {
   OT: (o) => cabecera("OT", "FO-OPE-001 · Versión 01", o.numero) +
     bloque(1, "info", "Información general", datos(
@@ -203,16 +212,18 @@ const VISTA = {
       datoHtml("Permisos de trabajo", enlaces("PT", o.permisos_trabajo, (x) => x.numero)))) +
     // OT anteriores a la bandeja: se siguen viendo sus firmas
     (o.autorizado_por || o.entregado_por || o.recibido_por ? bloque(5, "firma", "Firmas (formato anterior)", firmas(o)) : "") +
-    // Observaciones en su propia sección (sql/53), como las demás tarjetas del detalle
-    (obs(o, "ot") ? bloque(o.autorizado_por || o.entregado_por || o.recibido_por ? 6 : 5, "lista", "Observaciones", obs(o, "ot")) : "") +
+    // Observaciones (sql/53) y cambios del responsable (sql/54), cada uno en su tarjeta
+    [obs(o, "ot") && ["lista", "Observaciones", obs(o, "ot")], cambiosOT(o) && ["llave", "Cambios del responsable", cambiosOT(o)]]
+      .filter(Boolean).map(([ico, t, html], k) => bloque((o.autorizado_por || o.entregado_por || o.recibido_por ? 6 : 5) + k, ico, t, html)).join("") +
     // El responsable la pone En proceso cuando empieza a trabajarla (sql/47_ot_en_proceso.sql)
     (trabaja(o) ? `<div class="acciones no-imprimir"><span></span>${o.estado === "Abierta" ? `<button type="button" class="btn btn-sec" id="btnEnProceso"
-      data-ot="${o.id}" data-numero="${esc(o.numero)}">Poner en proceso</button>` : ""}<a class="btn btn-red btn-ico" href="registro.html?ot=${o.id}" target="_top">
+      data-ot="${o.id}" data-numero="${esc(o.numero)}">Poner en proceso</button>` : ""}<button type="button" class="btn btn-sec btn-ico" id="btnEditarOT">
+      <span class="ico" data-icono="firma"></span>Editar orden</button><a class="btn btn-red btn-ico" href="registro.html?ot=${o.id}" target="_top">
       <span class="ico" data-icono="mas"></span>Generar orden de suministro</a></div>` : ""),
 
   OS: (o) => cabecera("OS", "FO-OPE-002 · Versión 01", o.numero) +
     bloque(1, "info", "Información general", datos(
-      dato("Área solicitante", o.area_solicitante), datoHtml("Prioridad", chip(o.prioridad)), datoHtml("Estado", estado(o.estado)),
+      dato("Área solicitante", o.area_solicitante), datoHtml("Prioridad", chip(o.prioridad)), datoHtml("Estado", estado(o.estado) + entregaParcial(o)),
       dato("Registrado el", fecha(o.creado_en)), dato("Solicitante", nombres.get(o.creado_por)), dato("Responsable", nombres.get(o.responsable)),
       datoHtml("OT relacionada", o.ordenes_trabajo ? enlace("OT", o.ordenes_trabajo.id, o.ordenes_trabajo.numero) : "—"),
       dato("Cerrada el", o.cerrada_en && fecha(o.cerrada_en)),
@@ -383,7 +394,7 @@ async function cargarLista() {
       <td>${fecha(x.creado_en)}</td>
       <td>${x.prioridad ? chip(x.prioridad) : "—"}</td>
       <td>${esc(x.detalle)}</td>
-      <td>${x.estado ? estado(x.estado) : "—"}</td>
+      <td>${x.estado ? estado(x.estado) : "—"}${x.parcial ?? ""}</td>
       <td><a class="btn btn-sec" href="#${x.tipo}/${x.id}">Ver detalle</a></td>
     </tr>`).join("") : `<tr><td class="vacio" colspan="7">No hay formatos con estos filtros</td></tr>`;
   etiquetar($("tabla"));
@@ -404,15 +415,63 @@ async function mostrar() {
   // Sin sql/14_os_correcciones.sql en Supabase (PGRST200: no conoce la relación) la OS se ve igual, sin correcciones
   if (error?.code === "PGRST200" && tipo === "OS")
     ({ data, error } = await db.from(DEF.OS.tabla).select(DEF.OS.detalle.replace("os_items(*, os_correcciones(*), os_entregas(*))", "os_items(*)")).eq("id", id).maybeSingle());
+  // Sin sql/54_ot_editar.sql la OT se ve igual, sin historial de cambios
+  if (error?.code === "PGRST200" && tipo === "OT")
+    ({ data, error } = await db.from(DEF.OT.tabla).select(DEF.OT.detalle.replace(", ot_correcciones(*)", "")).eq("id", id).maybeSingle());
   if (location.hash !== pedido) return; // ya se abrió otro formato mientras cargaba
   if (error) return $("detalle").innerHTML = `<p class="msg error">${esc(error.message)}</p>`;
   if (!data) return $("detalle").innerHTML = `<div class="card"><p>No se encontró ese formato.</p></div>`;
   if (tipo === "OS") itemsOS = new Map(data.os_items.map((i) => [i.id, i]));
+  if (tipo === "OT") otActual = data;
+  if (tipo === "OT" && data.ot_correcciones?.length && !codigos.size)
+    codigos = new Map(((await db.from("codigos_falla").select("codigo, descripcion")).data ?? []).map((x) => [x.codigo, x.descripcion]));
   $("detalle").innerHTML = VISTA[tipo](data);
   pintarIconos($("detalle"));
   document.title = `${$("detalle").querySelector(".no-orden .mono").textContent} | La Campana`;
   window.scrollTo(0, recargando ? y : 0);  // tras guardar, sigue en el mismo lugar
 }
+// ---------------- Editar la OT (responsable, sql/54_ot_editar.sql) ----------------
+// Llega con los datos actuales; la máquina sale de la lista (sql/36) y los códigos de codigos_falla
+let otActual = null;
+const fe = $("formEditarOT");
+fe.prioridad.innerHTML = opciones(Object.entries(PRIORIDADES).map(([v, t]) => ({ v, t: `${v} · ${t}` })));
+const lineaOT = (l = {}) => {
+  $("lineasOT").insertAdjacentHTML("beforeend", `<div class="linea-ot">
+    <label class="campo"><span class="req">Código de falla</span><select name="codigo" required>${opciones([...codigos].map(([v, t]) => ({ v, t: `${String(v).padStart(2, "0")} – ${t}` })), "Seleccione")}</select></label>
+    <label class="campo"><span class="req">Reporte de falla</span><textarea name="reporte" maxlength="500" required>${esc(l.reporte ?? "")}</textarea></label>
+    <button type="button" class="btn-link" data-quitar-linea>Quitar</button></div>`);
+  $("lineasOT").lastElementChild.querySelector("select").value = l.codigo_falla ?? "";
+};
+$("agregarLineaOT").onclick = () => lineaOT();
+$("lineasOT").onclick = (e) => { if (e.target.closest("[data-quitar-linea]") && $("lineasOT").children.length > 1) e.target.closest(".linea-ot").remove(); };
+$("cancelarEditarOT").onclick = () => $("dlgEditarOT").close();
+async function abrirEdicionOT() {
+  const [m, c] = await Promise.all([db.from("maquinas").select("nombre").order("nombre"), db.from("codigos_falla").select("codigo, descripcion").order("codigo")]);
+  if (m.error || c.error) return aviso((m.error || c.error).message, true);
+  codigos = new Map(c.data.map((x) => [x.codigo, x.descripcion]));
+  const o = otActual;
+  // Como en el registro: sin SST (solo OS, sql/51) y OTRO al final; la máquina actual aunque ya no esté en la lista
+  const lista = m.data.map((x) => x.nombre).filter((n) => n !== "OTRO" && n !== "SST").concat("OTRO");
+  fe.reset();
+  fe.maquina.innerHTML = opciones(lista.includes(o.maquina) ? lista : [o.maquina, ...lista]);
+  fe.maquina.value = o.maquina; fe.prioridad.value = o.prioridad;
+  $("lineasOT").innerHTML = "";
+  o.ot_lineas.forEach((l) => lineaOT(l));
+  $("dlgEditarOT").showModal();
+}
+fe.onsubmit = async (e) => {
+  e.preventDefault();
+  const lineas = [...$("lineasOT").children].map((d) => ({ codigo_falla: Number(d.querySelector("select").value), reporte: d.querySelector("textarea").value.trim() }));
+  const boton = fe.querySelector("button[type=submit]");
+  boton.disabled = true;
+  const { error } = await db.rpc("editar_ot", { ot: otActual.id, nueva_maquina: fe.maquina.value, nueva_prioridad: fe.prioridad.value, nuevas_lineas: lineas, motivo: fe.motivo.value });
+  boton.disabled = false;
+  if (error) return aviso(error.message, true);
+  $("dlgEditarOT").close();
+  aviso(`${otActual.numero} actualizada`);
+  recargar();
+};
+
 // Formulario de corrección: llega con los datos actuales del ítem; la base guarda solo lo que cambió
 const fc = $("formCorregir");
 fc.medida.innerHTML = opciones(MEDIDAS);
@@ -546,6 +605,7 @@ $("detalle").onclick = async (e) => {
     aviso(fi.dataset.como === "entrega" ? "Entrega firmada" : "Recibido firmado");
     return recargar();
   }
+  if (e.target.closest("#btnEditarOT")) return abrirEdicionOT();
   const ob = e.target.closest("#btnObs");
   if (ob) {
     ob.disabled = true;
