@@ -355,7 +355,6 @@ label.btn.cargando { opacity: .6; pointer-events: none; }
 .dc-espera { max-width: 1400px; margin: 0 auto; padding: 24px 24px 80px; font-family: 'Archivo', system-ui, sans-serif; color: #14161a; min-height: 100vh;
   background: radial-gradient(1200px 600px at 85% -10%, rgba(225,6,0,.05), transparent 60%), #f1f2f4; }
 .dc-espera-cab { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; border-bottom: 1px solid #e3e5e9; padding-bottom: 18px; margin-bottom: 18px; }
-.dc-espera-logo { width: 255px; height: 72px; border-radius: 9px; display: block; box-shadow: 0 4px 14px rgba(225,6,0,.22); }
 .dc-espera h1 { margin: 0; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 26px; letter-spacing: .5px; line-height: 1; color: #E10600; }
 .dc-espera-sub { margin: 6px 0 0; color: #5a6066; font-size: 13px; }
 .dc-espera-aviso { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid #e3e5e9; border-left: 4px solid #E10600; border-radius: 14px; padding: 16px 18px; margin-bottom: 18px; }
