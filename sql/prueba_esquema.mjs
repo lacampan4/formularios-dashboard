@@ -901,9 +901,9 @@ const antes56 = (await db.query("select l.id, c.descripcion from ot_lineas l joi
 await db.exec(readFileSync(`${dir}/56_codigos_falla_nuevos.sql`, "utf8"));
 await db.exec(readFileSync(`${dir}/56_codigos_falla_nuevos.sql`, "utf8"));   // se puede volver a ejecutar
 assert.deepEqual((await db.query("select l.id, c.descripcion from ot_lineas l join codigos_falla c on c.codigo = l.codigo_falla order by l.id")).rows,
-  antes56.map((r) => ({ ...r, descripcion: r.descripcion + " (código de falla anterior)" })));
+  antes56.map((r) => ({ ...r, descripcion: r.descripcion.toUpperCase() + " (CÓDIGO DE FALLA ANTERIOR)" })));
 assert.deepEqual((await db.query("select codigo from codigos_falla where not anterior order by codigo")).rows.map((r) => r.codigo), [...Array(28)].map((_, i) => i + 1));
-assert.equal(await val("select descripcion from codigos_falla where codigo = 28"), "Mecanizado");
+assert.equal(await val("select descripcion from codigos_falla where codigo = 28"), "MECANIZADO");
 assert.equal(await val("select (despues->'lineas'->0->>'codigo_falla')::int from ot_correcciones where ot_id = $1", [ot54]), 1083);
 await comoUsuario();
 assert.equal(await val("select agregar_codigo('Falla de encoder')"), 29);   // sigue después del 28; el anterior no cuenta
