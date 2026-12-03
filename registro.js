@@ -430,7 +430,7 @@ async function cargarListas() {
 
 let codigos = [];
 async function cargarCodigos() {
-  const { data, error } = await db.from("codigos_falla").select("codigo, descripcion, lineas").order("codigo");
+  const { data, error } = await db.from("codigos_falla").select("*").order("codigo");
   if (error) return aviso("No se pudieron cargar los códigos de falla: " + error.message, true);
   codigos = data;
   pintarCodigos();
@@ -442,7 +442,7 @@ function pintarCodigos() {
   const filtrar = maquina && maquina !== "nueva" && maquina !== "OTRO";   // con OTRO no se sabe la línea: todos
   // "+ Nuevo código" de primero, para no tener que bajar hasta el final de la lista
   const html = opciones([], "Seleccione") + (esAdmin ? `<option value="nuevo">+ Nuevo código</option>` : "") +
-    opciones(codigos.filter((c) => !filtrar || !c.lineas?.length || c.lineas.includes(linea))
+    opciones(codigos.filter((c) => !c.anterior && (!filtrar || !c.lineas?.length || c.lineas.includes(linea)))
       .map((c) => ({ v: c.codigo, t: `${String(c.codigo).padStart(2, "0")} – ${c.descripcion}` })));
   $("fila-ot").content.querySelector(".sel-codigo").innerHTML = html;
   $("formOT").querySelectorAll(".sel-codigo").forEach((s) => { const v = s.value; s.innerHTML = html; s.value = v; });

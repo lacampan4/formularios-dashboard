@@ -433,11 +433,13 @@ async function mostrar() {
 // ---------------- Editar la OT (responsable, sql/54_ot_editar.sql) ----------------
 // Llega con los datos actuales; la máquina sale de la lista (sql/36) y los códigos de codigos_falla
 let otActual = null;
+// Códigos de la lista vieja (sql/56): no se ofrecen; una línea con uno de ellos queda sin elegir y pide uno nuevo
+let anteriores = new Set();
 const fe = $("formEditarOT");
 fe.prioridad.innerHTML = opciones(Object.entries(PRIORIDADES).map(([v, t]) => ({ v, t: `${v} · ${t}` })));
 const lineaOT = (l = {}) => {
   $("lineasOT").insertAdjacentHTML("beforeend", `<div class="linea-ot">
-    <label class="campo"><span class="req">Código de falla</span><select name="codigo" required>${opciones([...codigos].map(([v, t]) => ({ v, t: `${String(v).padStart(2, "0")} – ${t}` })), "Seleccione")}</select></label>
+    <label class="campo"><span class="req">Código de falla</span><select name="codigo" required>${opciones([...codigos].filter(([v]) => !anteriores.has(v)).map(([v, t]) => ({ v, t: `${String(v).padStart(2, "0")} – ${t}` })), "Seleccione")}</select></label>
     <label class="campo"><span class="req">Reporte de falla</span><textarea name="reporte" maxlength="500" required>${esc(l.reporte ?? "")}</textarea></label>
     <button type="button" class="btn-link" data-quitar-linea>Quitar</button></div>`);
   $("lineasOT").lastElementChild.querySelector("select").value = l.codigo_falla ?? "";
@@ -446,9 +448,10 @@ $("agregarLineaOT").onclick = () => lineaOT();
 $("lineasOT").onclick = (e) => { if (e.target.closest("[data-quitar-linea]") && $("lineasOT").children.length > 1) e.target.closest(".linea-ot").remove(); };
 $("cancelarEditarOT").onclick = () => $("dlgEditarOT").close();
 async function abrirEdicionOT() {
-  const [m, c] = await Promise.all([db.from("maquinas").select("nombre").order("nombre"), db.from("codigos_falla").select("codigo, descripcion").order("codigo")]);
+  const [m, c] = await Promise.all([db.from("maquinas").select("nombre").order("nombre"), db.from("codigos_falla").select("*").order("codigo")]);
   if (m.error || c.error) return aviso((m.error || c.error).message, true);
   codigos = new Map(c.data.map((x) => [x.codigo, x.descripcion]));
+  anteriores = new Set(c.data.filter((x) => x.anterior).map((x) => x.codigo));
   const o = otActual;
   // Como en el registro: sin SST ni MANTENIMIENTO (solo OS, sql/51 y 55) y OTRO al final; la máquina actual aunque ya no esté en la lista
   const lista = m.data.map((x) => x.nombre).filter((n) => n !== "OTRO" && n !== "SST" && n !== "MANTENIMIENTO").concat("OTRO");
