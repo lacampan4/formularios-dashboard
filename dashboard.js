@@ -44,9 +44,10 @@ class Component extends DCLogic {
       'sierra sin fin centro de mecanizado': ['Sierra sin fin mecanizado', 'Mecanizados'],
       'maquinas pequenas': ['Máquinas pequeñas (general)', 'Máquinas pequeñas'],
       'platina': ['Platina (oxicorte)', 'Vigas y planchas', false],
-      // De la lista de la app (sql/38 y 51): no son equipos, no entran en disponibilidad
+      // De la lista de la app (sql/38, 51 y 55): no son equipos, no entran en disponibilidad
       'otro': ['Otro', 'Otros', false],
-      'sst': ['SST', 'Otros', false]
+      'sst': ['SST', 'Otros', false],
+      'mantenimiento': ['MANTENIMIENTO', 'Otros', false]
     };
     const AREA2PROC = { 'tuberias': 'Tuberías', 'formadoras': 'Formadoras', 'corte': 'Corte', 'corte de vigas y corte de planchas': 'Vigas y planchas', 'mecanica de maquinas pequenas': 'Máquinas pequeñas', 'mecanizados': 'Mecanizados' };
     const people = {};

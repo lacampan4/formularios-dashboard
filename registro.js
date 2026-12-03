@@ -97,14 +97,15 @@ let maquinas = MAQUINAS.map((nombre) => ({ nombre, linea: LINEA_DE_MAQUINA[nombr
 const lineaDe = (nombre) => maquinas.find((m) => m.nombre === nombre)?.linea;
 // "+ Nueva máquina" (solo admin) de primero, como "+ Nuevo código"; "OTRO" al final, sin campo para escribir cuál
 // (escrita a mano, la misma máquina salía repetida en el dashboard: sql/36 y 38). Si falta una, la agrega el admin.
-// OTRO solo en la OT y SST solo en la OS (sql/51), ambos al final
-const sinOtro = () => maquinas.map((m) => m.nombre).filter((n) => n !== "OTRO" && n !== "SST");
+// OTRO solo en la OT; SST y MANTENIMIENTO solo en la OS (sql/51 y 55), ambos al final
+const SOLO_OS = ["SST", "MANTENIMIENTO"];   // máquinas que solo salen en la OS (sql/51 y 55)
+const sinOtro = () => maquinas.map((m) => m.nombre).filter((n) => n !== "OTRO" && !SOLO_OS.includes(n));
 function pintarMaquinas(v = $("otMaquina").value) {
   $("otMaquina").innerHTML = opciones([], "Seleccione") + (esAdmin ? `<option value="nueva">+ Nueva máquina</option>` : "") +
     opciones([...sinOtro(), "OTRO"]);
   $("otMaquina").value = v;
   // OS: solo máquinas de la lista (sql/28_os_maquina_lista.sql); las agrega el admin desde la OT
-  const html = opciones([...sinOtro(), "SST"], "Seleccione");   // en la OS no va OTRO
+  const html = opciones([...sinOtro(), ...SOLO_OS], "Seleccione");   // en la OS no va OTRO
   $("fila-os").content.querySelector(".sel-maquina").innerHTML = html;
   $("formOS").querySelectorAll(".sel-maquina").forEach((s) => { const x = s.value; s.innerHTML = html; s.value = x; });
 }

@@ -450,8 +450,8 @@ async function abrirEdicionOT() {
   if (m.error || c.error) return aviso((m.error || c.error).message, true);
   codigos = new Map(c.data.map((x) => [x.codigo, x.descripcion]));
   const o = otActual;
-  // Como en el registro: sin SST (solo OS, sql/51) y OTRO al final; la máquina actual aunque ya no esté en la lista
-  const lista = m.data.map((x) => x.nombre).filter((n) => n !== "OTRO" && n !== "SST").concat("OTRO");
+  // Como en el registro: sin SST ni MANTENIMIENTO (solo OS, sql/51 y 55) y OTRO al final; la máquina actual aunque ya no esté en la lista
+  const lista = m.data.map((x) => x.nombre).filter((n) => n !== "OTRO" && n !== "SST" && n !== "MANTENIMIENTO").concat("OTRO");
   fe.reset();
   fe.maquina.innerHTML = opciones(lista.includes(o.maquina) ? lista : [o.maquina, ...lista]);
   fe.maquina.value = o.maquina; fe.prioridad.value = o.prioridad;

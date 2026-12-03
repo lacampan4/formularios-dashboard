@@ -890,4 +890,10 @@ await assert.rejects(db.query("select editar_ot($1, 'Platina', 'Verde', $2)", [o
 await comoUsuario();   // quien la pidió ve el historial
 assert.equal(await val("select count(*)::int from ot_correcciones where ot_id = $1", [ot54]), 1);
 await db.exec("reset role");
+// MANTENIMIENTO como máquina de la OS (55)
+await db.exec(readFileSync(`${dir}/55_os_maquina_mantenimiento.sql`, "utf8"));
+await db.exec(readFileSync(`${dir}/55_os_maquina_mantenimiento.sql`, "utf8"));   // se puede volver a ejecutar
+await comoUsuario();
+assert.match(await os({ area_solicitante: "Mantenimiento", prioridad: "Verde", responsable: PROD }, [{ ...it43, maquina: "MANTENIMIENTO" }]), /^OS-\d{4}$/);
+await db.exec("reset role");
 console.log("OK: todas las pruebas del esquema pasaron");
