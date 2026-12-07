@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Programa de mantenimiento | La Campana</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="logo" href="registro.html" aria-label="La Campana Servicios de Acero">
+        <img src="logo.webp" alt="La Campana Servicios de Acero" width="2000" height="552">
+      </a>
+      <nav class="menu"><a href="registro.html">Registro</a><a href="bandeja.html">Bandeja</a><a href="consulta.html" data-solo-admin hidden>Consulta</a><a href="programa.html" data-solo-admin aria-current="page" hidden>Programa</a><a href="dashboard.html" data-solo-admin hidden>Dashboard</a><a href="usuarios.html" data-solo-admin hidden>Usuarios</a></nav>
+      <div class="user-box hidden" id="userBox"><span id="userName"></span><button class="btn btn-white" id="btnSalir">Salir</button></div>
+    </div>
+  </header>
+
+  <main id="vistaAuth" class="auth"></main>
+
+  <main id="vistaApp" class="container pm hidden">
+    <div class="page-head pm-cab">
+      <span class="ico ico-lg" data-icono="calendario"></span>
+      <div><h2>Programa de mantenimiento</h2><p class="mono" id="pmSub">01-07-26 al 30-06-27</p></div>
+      <div class="pm-botones">
+        <button type="button" class="btn btn-sec btn-ico" id="btnCsv"><span class="ico" data-icono="descargar"></span>CSV filtrado</button>
+        <button type="button" class="btn btn-sec btn-ico" id="btnResumen"><span class="ico" data-icono="descargar"></span>Resumen</button>
+        <button type="button" class="btn btn-red btn-ico" id="btnNueva" hidden><span class="ico" data-icono="mas"></span>Nueva tarea</button>
+      </div>
+    </div>
+
+    <section class="pm-kpis" id="pmKpis" aria-label="Indicadores"></section>
+
+    <form class="card pm-filtros" id="pmFiltros" onsubmit="return false">
+      <label class="pm-buscar"><span class="ico" data-icono="buscar"></span><input name="q" type="search" placeholder="Buscar descripción, máquina..." aria-label="Buscar"></label>
+      <label class="pm-filtro"><span>Mes</span><select name="mes"></select></label>
+      <label class="pm-filtro"><span>Resp.</span><select name="resp"></select></label>
+      <label class="pm-filtro"><span>Máquina</span><select name="maq"></select></label>
+      <label class="pm-filtro"><span>Grupo</span><select name="grupo"></select></label>
+      <label class="pm-filtro"><span>Estado</span><select name="estado"></select></label>
+      <div class="pm-fin"><span class="mono" id="pmResultados"></span><button type="button" class="btn btn-sec" id="btnLimpiar">Limpiar</button></div>
+    </form>
+
+    <div class="pm-cuerpo">
+      <div class="pm-principal">
+        <div class="pm-vistas">
+          <div class="pm-toggle" role="tablist">
+            <button type="button" role="tab" data-vista="lista" aria-selected="true"><span class="ico" data-icono="lista"></span>Lista</button>
+            <button type="button" role="tab" data-vista="gantt" aria-selected="false"><span class="ico" data-icono="calendario"></span>Gantt / Calendario</button>
+            <button type="button" role="tab" data-vista="maquina" aria-selected="false"><span class="ico" data-icono="llave"></span>Por máquina</button>
+          </div>
+          <div class="pm-leyenda"><span><i class="pm-punto vencida"></i>Vencida</span><span><i class="pm-punto hoy"></i>Hoy</span><span><i class="pm-punto completa"></i>Completa</span></div>
+        </div>
+        <section id="pmVista"></section>
+      </div>
+
+      <aside class="pm-lado">
+        <div class="card">
+          <h3 class="pm-titulo">Resumen por mes</h3>
+          <div id="pmMeses"></div>
+          <p class="pm-aviso" id="pmAviso"></p>
+        </div>
+        <div class="pm-grupos" id="pmGrupos"></div>
+      </aside>
+    </div>
+  </main>
+
+  <div class="pm-tooltip hidden" id="pmTooltip" role="tooltip"></div>
+
+  <dialog id="dlgTarea" class="dlg-corregir pm-dlg">
+    <form method="dialog" id="formTarea">
+      <h2 id="dlgTitulo">Nueva tarea</h2>
+      <label class="campo"><span class="req">Descripción</span><input name="descripcion" maxlength="200" required placeholder="Ej: Mto. Motor principal"></label>
+      <div class="grid grid-2">
+        <label class="campo"><span>Máquina</span><input name="maquina" list="pmMaqLista" maxlength="60" placeholder="BRONX"><datalist id="pmMaqLista"></datalist></label>
+        <label class="campo"><span>Responsable</span><select name="responsable"></select></label>
+      </div>
+      <div class="grid grid-2">
+        <label class="campo"><span class="req">Fecha inicio</span><input type="date" name="fecha_ini" required></label>
+        <label class="campo"><span class="req">Días</span><input type="number" name="dias" min="1" max="366" value="1" required></label>
+      </div>
+      <div class="grid grid-2">
+        <label class="campo"><span>Grupo</span><select name="grupo"><option>F.V.</option><option>E.A.</option></select></label>
+        <label class="campo" id="campoCumpl"><span>Cumplimiento <b id="valCumpl">0%</b></span><input type="range" name="cumplimiento" min="0" max="100" value="0"></label>
+      </div>
+      <div class="acciones">
+        <button type="button" class="btn btn-sec" id="btnCancelar">Cancelar</button>
+        <button class="btn btn-red" id="btnGuardarTarea" value="ok">Crear tarea</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast hidden" id="toast" role="status"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="config.js"></script>
+  <script src="comun.js"></script>
+  <script src="programa.js"></script>
+</body>
+</html>

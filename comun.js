@@ -67,9 +67,12 @@ const ICONOS = {
 };
 ICONOS.bandeja = '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>';
 ICONOS.buscar = '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>';
+ICONOS.calendario = '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>';
+ICONOS.descargar = '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>';
+ICONOS.chulo = '<path d="M20 6 9 17l-5-5"/>';
 ICONOS.grafica = '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>';
 // En el celular el menú va abajo, al alcance del pulgar, con ícono y nombre (styles.css)
-const ICONO_MENU = { "registro.html": "mas", "bandeja.html": "bandeja", "consulta.html": "buscar", "dashboard.html": "grafica", "usuarios.html": "personas" };
+const ICONO_MENU = { "registro.html": "mas", "bandeja.html": "bandeja", "consulta.html": "buscar", "programa.html": "calendario", "dashboard.html": "grafica", "usuarios.html": "personas" };
 document.querySelectorAll(".menu a").forEach((a) => a.insertAdjacentHTML("afterbegin", `<span class="ico" data-icono="${ICONO_MENU[a.getAttribute("href")]}"></span>`));
 const pintarIconos = (raiz = document) => raiz.querySelectorAll("[data-icono]").forEach((el) =>
   el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[el.dataset.icono]}</svg>`);
@@ -140,9 +143,9 @@ function iniciarSesion(alEntrar) {
       setTimeout(async () => {
         const perfil = await cargarPerfil(sesion.user.id);
         if (perfil.nombre) $("userName").textContent = perfil.nombre;
-        // Consulta la ve todo el que tenga rol, con sus formatos (sql/31_consulta_todos.sql); Dashboard y Usuarios, solo admin
+        // Consulta y Programa los ve todo el que tenga rol (Consulta con sus formatos, sql/31); Dashboard y Usuarios, solo admin
         document.querySelectorAll("[data-solo-admin]").forEach((a) => a.hidden = perfil.rol !== "admin"
-          && !(perfil.rol !== "sin_rol" && a.getAttribute("href") === "consulta.html"));
+          && !(perfil.rol !== "sin_rol" && ["consulta.html", "programa.html"].includes(a.getAttribute("href"))));
         alEntrar(perfil);
       }, 0);
     }
