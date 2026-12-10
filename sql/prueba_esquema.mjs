@@ -913,13 +913,11 @@ await comoUsuario(PROD);   // al editar tampoco se puede poner un código anteri
 await assert.rejects(db.query("select editar_ot($1, 'Platina', 'Verde', $2)", [ot56, JSON.stringify([{ codigo_falla: 1083, reporte: "x" }])]), /lista anterior/);
 await db.query("select editar_ot($1, 'Platina', 'Verde', $2)", [ot56, JSON.stringify([{ codigo_falla: 2, reporte: "x" }])]);
 await db.exec("reset role");
-// Programa de mantenimiento (57): las 642 tareas una sola vez; solo para admin y Mantenimiento
+// Programa de mantenimiento (57): empieza vacío; solo para admin y Mantenimiento
 await db.exec(readFileSync(`${dir}/57_programa_mantenimiento.sql`, "utf8"));
-await db.exec(readFileSync(`${dir}/57_programa_mantenimiento.sql`, "utf8"));   // se puede volver a ejecutar sin duplicar
-assert.equal(await val("select count(*)::int from programa_mantenimiento"), 642);
-assert.equal(await val("select count(*)::int from programa_mantenimiento where fecha_fin <> fecha_ini + dias - 1"), 0);
-assert.equal(await val("select count(*)::int from programa_mantenimiento where responsable not in ('Fredy Verdugo', 'Edickson Angel', 'Ricardo Arcila')"), 0);
-const pm = await val("select min(id) from programa_mantenimiento");
+await db.exec(readFileSync(`${dir}/57_programa_mantenimiento.sql`, "utf8"));   // se puede volver a ejecutar
+assert.equal(await val("select count(*)::int from programa_mantenimiento"), 0);
+const pm = await val("insert into programa_mantenimiento (mes, grupo, descripcion, maquina, responsable, fecha_ini) values ('JULIO', 'F.V.', 'Mto. Variador', 'BRONX', 'Fredy Verdugo', '2026-07-04') returning id");
 await db.exec(`update usuarios set frente = 'Producción' where id = '${PROD}'`);
 await comoUsuario(PROD);   // otro frente: no ve ni cambia nada
 assert.equal(await val("select count(*)::int from programa_mantenimiento"), 0);
@@ -928,7 +926,7 @@ await assert.rejects(db.query("insert into programa_mantenimiento (mes, grupo, d
 await db.exec("reset role");
 await db.exec(`update usuarios set frente = 'Mantenimiento' where id = '${PROD}'`);
 await comoUsuario(PROD);   // Mantenimiento: ve, avanza, crea y borra
-assert.equal(await val("select count(*)::int from programa_mantenimiento"), 642);
+assert.equal(await val("select count(*)::int from programa_mantenimiento"), 1);
 await db.query("update programa_mantenimiento set cumplimiento = 60, dias = 3 where id = $1", [pm]);
 assert.deepEqual((await db.query("select cumplimiento, fecha_fin - fecha_ini d, actualizado_por::text por from programa_mantenimiento where id = $1", [pm])).rows[0], { cumplimiento: 60, d: 2, por: PROD });
 await assert.rejects(db.query("update programa_mantenimiento set cumplimiento = 101 where id = $1", [pm]), /check/);

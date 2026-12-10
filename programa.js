@@ -20,7 +20,7 @@ const estadoDe = (t) => t.cumplimiento === 100 ? "completa" : t.fecha_fin < HOY 
 const pctClase = (c) => c === 100 ? "ok" : c === 0 ? "cero" : "medio";
 const iniciales = (n) => n.split(" ").map((p) => p[0]).join("");
 
-let tareas = [], puedeEditar = false;
+let tareas = [], puedeEditar = false, lista_maquinas = [];
 const ui = { pagina: 1, orden: "asc", vista: "lista", mesGantt: "Todos", maqAbierta: null, editando: null };
 const F = $("pmFiltros").elements;
 
@@ -33,6 +33,8 @@ iniciarSesion(async (perfil) => {
   const { data, error } = await db.from("programa_mantenimiento").select("*").order("fecha_ini").order("id");
   if (error) return aviso("No se pudo cargar el programa: " + error.message, true);
   tareas = data;
+  // Sugerencias de máquina al crear: la lista de la app (sql/17) más las que ya tenga el programa
+  lista_maquinas = ((await db.from("maquinas").select("nombre").order("nombre")).data ?? []).map((m) => m.nombre);
   pintarFiltros();
   pintar();
 });
@@ -46,7 +48,7 @@ function pintarFiltros() {
   poner(F.maq, ["Todas", ...maquinas()]);
   poner(F.grupo, ["Todos", "F.V.", "E.A."]);
   poner(F.estado, ["Todos", "Pendiente", "En Proceso", "Completado"]);
-  $("pmMaqLista").innerHTML = opciones(maquinas());
+  $("pmMaqLista").innerHTML = opciones([...new Set([...lista_maquinas, ...maquinas()])].sort());
 }
 function filtradas() {
   const q = F.q.value.trim().toLowerCase();
@@ -124,7 +126,7 @@ function vistaLista(lista) {
   return `<div class="card pm-tabla"><div class="table-wrap"><table class="tabla">
     <thead><tr><th><button type="button" class="pm-orden" data-orden>Fecha ini ${ui.orden === "asc" ? "↑" : "↓"}</button></th><th>Fecha fin</th><th>Máquina</th>
       <th>Descripción</th><th>Resp.</th><th>Grp</th><th>Cumplimiento</th><th>Mes</th><th>${puedeEditar ? "Acciones" : ""}</th></tr></thead>
-    <tbody>${filas || `<tr><td colspan="9" class="vacio">No hay tareas con estos filtros.</td></tr>`}</tbody></table></div>
+    <tbody>${filas || `<tr><td colspan="9" class="vacio">${tareas.length ? "No hay tareas con estos filtros." : "Todavía no hay tareas en el programa. Créelas con <b>Nueva tarea</b>."}</td></tr>`}</tbody></table></div>
     <div class="pm-pie mono"><span>${lista.length} tareas · pág ${ui.pagina}/${paginas}</span><div>
       <button type="button" class="pm-b" data-pag="-1"${ui.pagina <= 1 ? " disabled" : ""} aria-label="Página anterior">‹</button>
       <button type="button" class="pm-b" data-pag="1"${ui.pagina >= paginas ? " disabled" : ""} aria-label="Página siguiente">›</button></div></div></div>`;
@@ -144,13 +146,14 @@ function vistaGantt(lista) {
       <select id="pmMesGantt" aria-label="Mes del Gantt">${opciones([{ v: "Todos", t: "Todos los meses" }, ...MESES.map((m) => ({ v: m, t: CORTO[m] }))])}</select>
       <div class="pm-leyenda">${RESPONSABLES.map((r) => `<span><i class="pm-raya" style="background:${COLOR[r]}"></i>${r}</span>`).join("")}</div></div>
     <div class="pm-g-marco"><div class="pm-g-meses mono">${MESES.map((m) => `<div>${CORTO[m]}</div>`).join("")}</div>
-      <div class="pm-g-filas">${filas || `<p class="vacio">No hay tareas con estos filtros.</p>`}
+      <div class="pm-g-filas">${filas || `<p class="vacio">${tareas.length ? "No hay tareas con estos filtros." : "Todavía no hay tareas en el programa."}</p>`}
       ${enMes.length > MAX_GANTT ? `<p class="pm-g-mas mono">Mostrando ${MAX_GANTT} de ${enMes.length} — use el filtro de mes para enfocar</p>` : ""}</div></div></div>`;
 }
 
 function vistaMaquina() {
   const grupos = new Map();
   tareas.forEach((t) => { const k = t.maquina?.trim() || "SIN MÁQUINA / PUENTE GRÚA"; grupos.set(k, [...(grupos.get(k) ?? []), t]); });
+  if (!tareas.length) return `<div class="card"><p class="vacio">Todavía no hay tareas en el programa.${puedeEditar ? " Créelas con <b>Nueva tarea</b>." : ""}</p></div>`;
   return `<div class="pm-maquinas">${[...grupos].sort((a, b) => b[1].length - a[1].length).map(([m, ts]) => {
     const abierta = ui.maqAbierta === m, hechas = ts.filter((t) => t.cumplimiento === 100).length, p = Math.round(hechas / ts.length * 100);
     return `<div class="card pm-maq-card${abierta ? " abierta" : ""}">
