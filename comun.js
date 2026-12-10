@@ -143,9 +143,11 @@ function iniciarSesion(alEntrar) {
       setTimeout(async () => {
         const perfil = await cargarPerfil(sesion.user.id);
         if (perfil.nombre) $("userName").textContent = perfil.nombre;
-        // Consulta y Programa los ve todo el que tenga rol (Consulta con sus formatos, sql/31); Dashboard y Usuarios, solo admin
+        // Consulta la ve todo el que tenga rol, con sus formatos (sql/31); Programa, el frente de Mantenimiento (sql/57);
+        // Dashboard y Usuarios, solo admin
         document.querySelectorAll("[data-solo-admin]").forEach((a) => a.hidden = perfil.rol !== "admin"
-          && !(perfil.rol !== "sin_rol" && ["consulta.html", "programa.html"].includes(a.getAttribute("href"))));
+          && !(perfil.rol !== "sin_rol" && a.getAttribute("href") === "consulta.html")
+          && !(perfil.frente === "Mantenimiento" && a.getAttribute("href") === "programa.html"));
         alEntrar(perfil);
       }, 0);
     }

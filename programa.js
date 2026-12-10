@@ -1,7 +1,7 @@
 // =====================================================================
 //  PROGRAMA DE MANTENIMIENTO 01-07-26 AL 30-06-27 (tabla programa_mantenimiento, sql/57)
 //  Lista, Gantt / calendario y Por máquina, con indicadores, filtros y resumen por mes.
-//  Lo ven todos; crean, editan, marcan y borran el admin y el frente de Mantenimiento (edita_programa).
+//  Solo para el admin y el frente de Mantenimiento (edita_programa, sql/57): lo ven, crean, editan, marcan y borran.
 // =====================================================================
 const MESES = ["JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE", "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO"];
 const CORTO = { JULIO: "Jul 26", AGOSTO: "Ago 26", SEPTIEMBRE: "Sep 26", OCTUBRE: "Oct 26", NOVIEMBRE: "Nov 26", DICIEMBRE: "Dic 26",
@@ -26,7 +26,10 @@ const F = $("pmFiltros").elements;
 
 iniciarSesion(async (perfil) => {
   puedeEditar = perfil.rol === "admin" || perfil.frente === "Mantenimiento";
-  $("btnNueva").hidden = !puedeEditar;
+  // Los demás no lo ven: la base de datos tampoco les entrega las tareas
+  if (!puedeEditar) return $("vistaApp").innerHTML = `<section class="card"><h2>Programa de mantenimiento</h2>
+    <p class="nota">Esta página es solo para el frente de Mantenimiento y la Dirección de Operaciones.</p></section>`;
+  $("btnNueva").hidden = false;
   const { data, error } = await db.from("programa_mantenimiento").select("*").order("fecha_ini").order("id");
   if (error) return aviso("No se pudo cargar el programa: " + error.message, true);
   tareas = data;

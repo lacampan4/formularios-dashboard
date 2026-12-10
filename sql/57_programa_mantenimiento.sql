@@ -1,7 +1,7 @@
 -- =====================================================================
 --  PROGRAMA DE MANTENIMIENTO 01-07-26 AL 30-06-27 (ejecutar después de 56_codigos_falla_nuevos.sql; se puede volver a ejecutar)
 --  Las 642 tareas del Excel del programa (hojas MTO.LA CAMPANA F.V./E.A. de julio a junio), para programa.html.
---  Lo ven todos los que entran a la app; las crean, editan, marcan y borran el admin y el frente de Mantenimiento.
+--  Solo para el admin y el frente de Mantenimiento: lo ven, crean, editan, marcan y borran; los demás no ven nada.
 --  fecha_fin = fecha_ini + dias - 1 (la calcula la base). mes = mes del programa (la hoja del Excel): en 41 tareas
 --  no coincide con el mes de la fecha, por eso se guarda aparte.
 -- =====================================================================
@@ -42,7 +42,7 @@ drop policy if exists "leer" on public.programa_mantenimiento;
 drop policy if exists "crear" on public.programa_mantenimiento;
 drop policy if exists "editar" on public.programa_mantenimiento;
 drop policy if exists "borrar" on public.programa_mantenimiento;
-create policy "leer"   on public.programa_mantenimiento for select to authenticated using (true);
+create policy "leer"   on public.programa_mantenimiento for select to authenticated using (public.edita_programa());
 create policy "crear"  on public.programa_mantenimiento for insert to authenticated with check (public.edita_programa());
 create policy "editar" on public.programa_mantenimiento for update to authenticated using (public.edita_programa()) with check (public.edita_programa());
 create policy "borrar" on public.programa_mantenimiento for delete to authenticated using (public.edita_programa());
