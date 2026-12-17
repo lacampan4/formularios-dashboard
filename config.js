@@ -20,6 +20,8 @@ const FRENTES = [
   { frente: "Abastecimiento", lider: "Sofía Arévalo", area: "Compras de insumos nacionales" },
   { frente: "SST", lider: "Lina Hernández", area: "Seguridad y salud en el trabajo" },
 ];
+// Áreas que solo salen en "Área solicitante" de la Orden de Suministro (no son frentes de la guía)
+const AREAS_SOLO_OS = ["Sistemas"];
 const PERSONAS = ["Ivan Ibáñez", ...FRENTES.map((f) => f.lider)];
 
 // Lista de máquinas de respaldo (la real está en la tabla maquinas, sql/17); ya no hay "OTRO" (sql/36)

@@ -197,7 +197,8 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && selMaq) 
 addEventListener("resize", () => { if (!tactil()) cerrarMenuMaq(); });   // en el celular la barra del navegador cambia el alto
 addEventListener("scroll", (e) => { if (!e.target.closest?.(".menu-maq")) cerrarMenuMaq(); }, true);
 
-$("osArea").innerHTML = opciones(FRENTES.map((f) => ({ v: f.area, t: `${f.area} (${f.frente})` })), "Seleccione");
+$("osArea").innerHTML = opciones([...FRENTES.map((f) => ({ v: f.area, t: `${f.area} (${f.frente})` })),
+  ...AREAS_SOLO_OS.map((a) => ({ v: a, t: a }))], "Seleccione");
 const SINO = opciones([{ v: "true", t: "Sí" }, { v: "false", t: "No" }], "—");
 // ---------------- Permiso: preguntas del FR-SST-039 completo (config.js, PERMISO_*) ----------------
 // Las secciones del permiso van en la pestaña Permiso y, copiadas, dentro del ATS (sql/48): por eso se buscan
@@ -471,6 +472,7 @@ async function alEntrar(perfil) {
   document.querySelectorAll(".sel-responsable").forEach((s) => s.innerHTML = responsables);
   // Área solicitante de la OS: las de la guía más los encargos que el admin agregó en Usuarios (ej. "Mecánica montacargas y camiones")
   const areas = new Map(FRENTES.map((f) => [f.area, f.frente]));
+  AREAS_SOLO_OS.forEach((a) => areas.set(a, ""));
   (usuarios ?? []).forEach((u) => { if (u.encargo && !areas.has(u.encargo)) areas.set(u.encargo, u.frente); });
   $("osArea").innerHTML = opciones([...areas].map(([a, fr]) => ({ v: a, t: fr ? `${a} (${fr})` : a })), "Seleccione");
   FORMS.forEach((f) => reiniciar($("form" + f)));
