@@ -937,4 +937,28 @@ await db.exec("reset role");
 await comoUsuario();   // admin
 assert.equal((await db.query("update programa_mantenimiento set cumplimiento = 0, dias = 1 where id = $1", [pm])).affectedRows, 1);
 await db.exec("reset role");
+// Suministros cierra la OS con todo entregado aunque falte el recibido (58); los demás responsables no
+await db.exec(readFileSync(`${dir}/58_os_cierre_suministros.sql`, "utf8"));
+await db.exec(readFileSync(`${dir}/58_os_cierre_suministros.sql`, "utf8"));   // se puede volver a ejecutar
+await comoUsuario();
+const os58 = await val("select id from ordenes_suministro where numero = $1", [await os({ area_solicitante: "Sistemas", prioridad: "Verde", responsable: PROD }, [it43, it43])]);
+const [a58, b58] = (await db.query("select id from os_items where os_id = $1 order by id", [os58])).rows.map((r) => r.id);
+await comoUsuario(PROD);   // produccion
+await db.query("select firmar_item($1, 'entrega')", [a58]);
+await db.query("select firmar_item($1, 'entrega')", [b58]);
+await assert.rejects(db.query("select cerrar_os($1)", [os58]), /dos firmas/);                 // otro rol: necesita los recibidos
+await db.exec(`reset role; update usuarios set rol = 'abastecimiento' where id = '${PROD}'`);
+await comoUsuario();
+const os58b = await val("select id from ordenes_suministro where numero = $1", [await os({ area_solicitante: "Corte", prioridad: "Verde", responsable: PROD }, [it43, it43])]);
+const c58 = await val("select min(id) from os_items where os_id = $1", [os58b]);
+await comoUsuario(PROD);
+await db.query("select firmar_item($1, 'entrega')", [c58]);
+await assert.rejects(db.query("select cerrar_os($1)", [os58b]), /firme la entrega de todos/);  // falta entregar uno
+await db.query("select cerrar_os($1)", [os58]);                                                // todo entregado: la cierra
+assert.equal(await val("select estado from ordenes_suministro where id = $1", [os58]), "Cerrada");
+assert.equal(await val("select count(*)::int from os_items where os_id = $1 and recibido_por is null", [os58]), 2);  // el recibido queda sin firmar
+await comoUsuario();   // quien la pidió ya no firma; y el admin que no es responsable no la cierra
+await assert.rejects(db.query("select firmar_item($1, 'recibe')", [a58]), /ya está cerrada/);
+await assert.rejects(db.query("select cerrar_os($1)", [os58b]), /Solo el responsable/);
+await db.exec(`reset role; update usuarios set rol = 'produccion' where id = '${PROD}'`);
 console.log("OK: todas las pruebas del esquema pasaron");

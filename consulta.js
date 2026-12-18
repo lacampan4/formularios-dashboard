@@ -62,7 +62,7 @@ document.body.classList.toggle("flotante", new URLSearchParams(location.search).
 const trabaja = (o) => desdeBandeja && o.responsable === yo && o.estado !== "Cerrada";  // Abierta o En proceso
 
 // ATS y Permiso de la OT: los marca solo el responsable; el admin los ve; los demás no
-let yo = null, esAdmin = false;
+let yo = null, esAdmin = false, cierraSuministros = false;
 let seguimiento = false;  // cualquier usuario con rol ve la lista (sql/31_consulta_todos.sql)
 let soloSeguridad = false; // SST: la lista muestra solo ATS y permisos de todos (sql/20_sst_consulta.sql)
 let tiposPermitidos = Object.keys(DEF);  // admin: todos; los demás, los formatos que tienen (rol + adicionales)
@@ -139,6 +139,11 @@ const cierreOS = (o) => {
       <a class="btn btn-red" href="consulta.html?bandeja#OS/${o.id}">Abrir para firmar</a></p>`;
   if (o.estado === "Cerrada" || !desdeBandeja || ![o.responsable, o.creado_por].includes(yo)) return "";
   const faltan = o.os_items.filter((i) => !i.entregado).length;
+  // Suministros (rol abastecimiento o admin) cierra con todo entregado aunque falte el recibido (sql/58)
+  if (faltan && trabaja(o) && cierraSuministros && o.os_items.every((i) => i.entregado_por))
+    return `<div class="acciones no-imprimir" id="cierreOS" data-os="${o.id}" data-numero="${esc(o.numero)}" data-sin-recibido>
+      <span class="nota">Ya entregó todo; falta que quien la pidió firme ${faltan === 1 ? "1 recibido" : `${faltan} recibidos`}. Puede cerrarla usted para que no siga corriendo el tiempo.</span>
+      <button type="button" class="btn btn-red" id="btnCerrarOS">Cerrar orden</button></div>`;
   if (faltan) return `<p class="nota no-imprimir">Faltan ${faltan} ítem${faltan === 1 ? "" : "s"} con las dos firmas (entrega y recibido).
     La orden se cierra sola cuando quien la pidió firme el último recibido. Si no hay todo en el almacén, use <b>Entrega parcial</b> y lo que falta se entrega después. Si ya no se va a entregar más, corrija la cantidad del ítem a lo entregado y la orden se cierra.</p>`;
   return trabaja(o) ? `<div class="acciones no-imprimir" id="cierreOS" data-os="${o.id}" data-numero="${esc(o.numero)}"><span></span>
@@ -629,7 +634,7 @@ $("detalle").onclick = async (e) => {
   }
   if (e.target.closest("#btnCerrarOS")) {
     const c = $("cierreOS");
-    if (!confirm(`¿Cerrar la ${c.dataset.numero}? Ya no se podrá reabrir.`)) return;
+    if (!confirm(`¿Cerrar la ${c.dataset.numero}?${"sinRecibido" in c.dataset ? " Quien la pidió ya no podrá firmar el recibido." : ""} Ya no se podrá reabrir.`)) return;
     $("btnCerrarOS").disabled = true;
     const { error } = await db.rpc("cerrar_os", { os: Number(c.dataset.os) });
     if (error) { $("btnCerrarOS").disabled = false; return aviso(error.message, true); }
@@ -729,6 +734,7 @@ $("btnExcel").onclick = async () => {
 iniciarSesion(async (perfil) => {
   const admin = esAdmin = perfil.rol === "admin";
   soloSeguridad = perfil.rol === "sst";
+  cierraSuministros = ["abastecimiento", "admin"].includes(perfil.rol);
   seguimiento = perfil.rol !== "sin_rol";
   yo = (await db.auth.getSession()).data.session.user.id;
   if (!seguimiento && !location.hash) return location.replace("bandeja.html");
