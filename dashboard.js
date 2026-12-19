@@ -490,17 +490,22 @@ class Component extends DCLogic {
     // para ver si la demora fue del responsable o de quien no pasó a recoger. Solo por el responsable de la OS.
     const listoDe = (l, s) => (l.listo && l.entregado ? Math.min(l.listo, l.entregado) : l.listo || l.entregado || s.listo || null);
     const desde = (a, b) => hTxt(Math.max(0, b - a) / H);
+    // Al redibujar se pierde dónde iba la lista: se guarda, se repone y se baja al detalle para no tener que buscarlo
+    const verOs = (num) => {
+      const sr = document.getElementById('dc-root')?.shadowRoot, top = sr?.getElementById('osLista')?.scrollTop ?? 0;
+      this.setState({ osSel: num });
+      setTimeout(() => { const l = sr?.getElementById('osLista'); if (l) l.scrollTop = top; if (num) sr?.getElementById('osDetalle')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    };
     const osTodas = D.os.filter((s) => s.ms.some(inM) && okSS(s) && (R === 'Todos' || s.resp === R) && s.t >= w0 && s.t < w1).sort((a, b) => b.t - a.t);
-    const osHist = osTodas.slice(0, st.osMas ? osTodas.length : 30).map((s) => {
+    const osHist = osTodas.map((s) => {
       const listos = s.lines.filter((l) => listoDe(l, s)).length;
       return {
         num: s.num, resp: s.resp, sol: s.sol, ini: dtLabel(s.t), listos: listos + ' de ' + s.lines.length,
         lColor: listos === s.lines.length ? GRN_TXT : listos ? AMB_TXT : '#5a6066',
         est: s.end ? 'Cerrada en ' + desde(s.t, s.end) : 'Abierta hace ' + ageTxt((NOW - s.t) / H), eColor: s.end ? GRN_TXT : RED_DK,
-        bg: st.osSel === s.num ? 'rgba(225,6,0,.05)' : 'transparent', pick: () => this.setState({ osSel: st.osSel === s.num ? null : s.num })
+        bg: st.osSel === s.num ? 'rgba(225,6,0,.05)' : 'transparent', pick: () => verOs(st.osSel === s.num ? null : s.num)
       };
     });
-    const osHistMas = osTodas.length > 30 && !st.osMas ? { txt: 'Ver las ' + osTodas.length + ' órdenes', go: () => this.setState({ osMas: true }) } : null;
     const sel = st.osSel ? D.os.find((s) => s.num === st.osSel) : null;
     let osDet = { show: false, items: [], resumen: [] };
     if (sel) {
@@ -599,7 +604,7 @@ class Component extends DCLogic {
       evoHelp: tab === 'heat' ? 'Fallas (rojas y amarillas) de cada máquina por mes. No depende del período elegido.' : 'Todas las órdenes de trabajo de cada máquina por mes. No depende del período elegido.',
       trendMonths: months.map((mo) => ({ label: mo.label })), trendRows, trendCols, trendNote, cellSel, closeCell: () => this.setState({ cell: null }),
       lineChips, lineTicks, lineMonths, lineSeries, lineAria,
-      osPend, noOsPend: osPend.length === 0, parts, osHist, noOsHist: osHist.length === 0, osHistMas, osDet, closeOs: () => this.setState({ osSel: null }),
+      osPend, noOsPend: osPend.length === 0, parts, osHist, noOsHist: osHist.length === 0, osDet, closeOs: () => this.setState({ osSel: null }),
       horasLabel: horasDia + ' h al día, ' + diasSemana + ' días a la semana'
     };
   }
