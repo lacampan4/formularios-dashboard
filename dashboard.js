@@ -76,11 +76,11 @@ class Component extends DCLogic {
     ots.forEach((o) => { otBy[o.num] = o; });
     const os = RAW.os.map((r) => {
       const sol = P(r.sol), resp = P(r.resp);
-      const lines = r.lines.map((l) => ({ m: getM(l[0], sol), desc: l[1] || '', ref: l[2] || '', marca: l[3] || '', codigo: l[4] || '', cant: l[5] || 0, medida: l[6] || '', fn: l[7] || '', entregado: ts(l[8]), recibido: ts(l[9]) }));
+      const lines = r.lines.map((l) => ({ m: getM(l[0], sol), desc: l[1] || '', ref: l[2] || '', marca: l[3] || '', codigo: l[4] || '', cant: l[5] || 0, medida: l[6] || '', fn: l[7] || '', entregado: ts(l[8]), recibido: ts(l[9]), listo: ts(l[10]) }));
       const ot = r.ot ? (otBy[r.ot] || null) : null;
       const ms = [];
       lines.forEach((l) => { if (ms.indexOf(l.m) < 0) ms.push(l.m); });
-      const s = { num: r.num, t: ts(r.t), end: r.estado === 'Cerrada' ? ts(r.end) : null, open: r.estado !== 'Cerrada', sol, resp, prio: r.prio, ot, otRef: r.ot, lines, ms, m: ms[0] };
+      const s = { num: r.num, t: ts(r.t), end: r.estado === 'Cerrada' ? ts(r.end) : null, listo: ts(r.listo), open: r.estado !== 'Cerrada', sol, resp, prio: r.prio, ot, otRef: r.ot, lines, ms, m: ms[0] };
       if (ot) ot.os.push(s);
       return s;
     });
@@ -486,6 +486,48 @@ class Component extends DCLogic {
     });
     const lineAria = 'Órdenes de trabajo por máquina mes a mes' + (lsel.length ? ': ' + lsel.map((n) => n + ' ' + lineRaw.find((x) => x.name === n).c.join(', ')).join('; ') : '');
 
+    // Historial de OS: ítem por ítem, cuándo quedó listo para recoger, cuándo se entregó y cuándo se recibió,
+    // para ver si la demora fue del responsable o de quien no pasó a recoger. Solo por el responsable de la OS.
+    const listoDe = (l, s) => (l.listo && l.entregado ? Math.min(l.listo, l.entregado) : l.listo || l.entregado || s.listo || null);
+    const desde = (a, b) => hTxt(Math.max(0, b - a) / H);
+    const osTodas = D.os.filter((s) => s.ms.some(inM) && okSS(s) && (R === 'Todos' || s.resp === R) && s.t >= w0 && s.t < w1).sort((a, b) => b.t - a.t);
+    const osHist = osTodas.slice(0, st.osMas ? osTodas.length : 30).map((s) => {
+      const listos = s.lines.filter((l) => listoDe(l, s)).length;
+      return {
+        num: s.num, resp: s.resp, sol: s.sol, ini: dtLabel(s.t), listos: listos + ' de ' + s.lines.length,
+        lColor: listos === s.lines.length ? GRN_TXT : listos ? AMB_TXT : '#5a6066',
+        est: s.end ? 'Cerrada en ' + desde(s.t, s.end) : 'Abierta hace ' + ageTxt((NOW - s.t) / H), eColor: s.end ? GRN_TXT : RED_DK,
+        bg: st.osSel === s.num ? 'rgba(225,6,0,.05)' : 'transparent', pick: () => this.setState({ osSel: st.osSel === s.num ? null : s.num })
+      };
+    });
+    const osHistMas = osTodas.length > 30 && !st.osMas ? { txt: 'Ver las ' + osTodas.length + ' órdenes', go: () => this.setState({ osMas: true }) } : null;
+    const sel = st.osSel ? D.os.find((s) => s.num === st.osSel) : null;
+    let osDet = { show: false, items: [], resumen: [] };
+    if (sel) {
+      const fin = sel.end || NOW;
+      const items = sel.lines.map((l) => {
+        const L = listoDe(l, sel);
+        const quien = l.recibido ? ['Recibido', GRN_TXT] : l.entregado ? ['Entregado, falta firmar el recibido', AMB_TXT]
+          : L ? [(sel.end ? 'Listo, no lo recogieron antes del cierre' : 'Listo, esperando que lo recojan hace ' + ageTxt((NOW - L) / H)), AMB_TXT]
+          : [(sel.end ? 'Se cerró sin marcarlo listo' : 'Sin marcar listo: pendiente del responsable'), RED_DK];
+        return {
+          ref: l.ref || l.desc || 'Ítem', cant: fmt(l.cant, l.cant % 1 ? 2 : 0) + ' ' + (l.medida || ''),
+          listo: L ? dtLabel(L) : '—', tResp: L ? desde(sel.t, L) : (sel.end ? '—' : 'lleva ' + ageTxt((NOW - sel.t) / H)),
+          entregado: l.entregado ? dtLabel(l.entregado) : '—', recibido: l.recibido ? dtLabel(l.recibido) : '—',
+          espera: L ? desde(L, l.recibido || fin) + (l.recibido || sel.end ? '' : ' y sigue') : '—',
+          est: quien[0], eColor: quien[1]
+        };
+      });
+      const Ls = sel.lines.map((l) => listoDe(l, sel)), todos = Ls.every(Boolean) ? Math.max(...Ls) : null, n = Ls.filter(Boolean).length;
+      const resumen = [
+        'Pedida el ' + dtLabel(sel.t) + ' por ' + sel.sol.split(' (')[0] + '. Responsable: ' + sel.resp.split(' (')[0] + '.',
+        n ? (todos ? 'Todos los ítems quedaron listos a las ' + desde(sel.t, todos) + ' de pedida.' : n + ' de ' + Ls.length + ' ítems listos; el primero a las ' + desde(sel.t, Math.min(...Ls.filter(Boolean))) + ' de pedida.') : 'Ningún ítem se marcó listo para recoger.',
+        todos ? (sel.end ? 'Con todo listo, la orden tardó ' + desde(todos, sel.end) + ' más en cerrarse (esperando que recogieran o firmaran).' : 'Todo está listo hace ' + ageTxt((NOW - todos) / H) + ' y falta que lo recojan o firmen el recibido.') : '',
+        sel.end ? 'Se cerró el ' + dtLabel(sel.end) + ', ' + desde(sel.t, sel.end) + ' después de pedida.' : 'Sigue abierta: lleva ' + ageTxt((NOW - sel.t) / H) + '.'
+      ].filter(Boolean);
+      osDet = { show: true, title: sel.num, sub: sel.lines.length + (sel.lines.length === 1 ? ' ítem' : ' ítems'), items, resumen };
+    }
+
     // Insumos pendientes
     const osPend = openOs.slice().sort((a, b) => a.t - b.t).map((s) => {
       const ageH = (NOW - s.t) / H;
@@ -557,7 +599,7 @@ class Component extends DCLogic {
       evoHelp: tab === 'heat' ? 'Fallas (rojas y amarillas) de cada máquina por mes. No depende del período elegido.' : 'Todas las órdenes de trabajo de cada máquina por mes. No depende del período elegido.',
       trendMonths: months.map((mo) => ({ label: mo.label })), trendRows, trendCols, trendNote, cellSel, closeCell: () => this.setState({ cell: null }),
       lineChips, lineTicks, lineMonths, lineSeries, lineAria,
-      osPend, noOsPend: osPend.length === 0, parts,
+      osPend, noOsPend: osPend.length === 0, parts, osHist, noOsHist: osHist.length === 0, osHistMas, osDet, closeOs: () => this.setState({ osSel: null }),
       horasLabel: horasDia + ' h al día, ' + diasSemana + ' días a la semana'
     };
   }
@@ -716,8 +758,8 @@ async function cargar() {
   const [ot, os, us] = await Promise.all([
     db.from("ordenes_trabajo").select("numero, creado_en, cerrada_en, estado, creado_por, responsable, maquina, prioridad, requiere_ats, requiere_permiso, " +
       "ot_lineas(codigo_falla, reporte, codigos_falla(descripcion))").order("creado_en").limit(10000),
-    db.from("ordenes_suministro").select("numero, creado_en, cerrada_en, estado, creado_por, responsable, prioridad, " +
-      "ordenes_trabajo!ordenes_suministro_ot_id_fkey(numero), os_items(id, maquina, descripcion, funcion, referencia, marca, codigo, cantidad, medida, entregado_en, recibido_en)")
+    db.from("ordenes_suministro").select("numero, creado_en, cerrada_en, listo_recoger_en, estado, creado_por, responsable, prioridad, " +
+      "ordenes_trabajo!ordenes_suministro_ot_id_fkey(numero), os_items(id, maquina, descripcion, funcion, referencia, marca, codigo, cantidad, medida, entregado_en, recibido_en, listo_recoger_en)")
       .order("creado_en").limit(10000),
     db.from("usuarios").select("id, nombre, frente, encargo"),
   ]);
@@ -735,10 +777,10 @@ async function cargar() {
         o.ot_lineas.map((x) => x.reporte).filter(Boolean).join("; "), !!o.requiere_ats, !!o.requiere_permiso];
     }),
     os: os.data.filter((o) => o.os_items.length).map((o) => ({
-      num: o.numero, t: hora(o.creado_en), end: o.estado === "Cerrada" ? hora(o.cerrada_en) : null, estado: o.estado === "Cerrada" ? "Cerrada" : "Abierta",
+      num: o.numero, t: hora(o.creado_en), end: o.estado === "Cerrada" ? hora(o.cerrada_en) : null, listo: hora(o.listo_recoger_en), estado: o.estado === "Cerrada" ? "Cerrada" : "Abierta",
       sol: n(o.creado_por), resp: n(o.responsable), prio: o.prioridad, ot: o.ordenes_trabajo?.numero ?? null,
       lines: [...o.os_items].sort((a, b) => a.id - b.id).map((i) => [i.maquina || "Sin máquina", i.descripcion ?? i.funcion, i.referencia, i.marca, i.codigo,
-        Math.round((Number(i.cantidad) || 0) * 100) / 100, i.medida, i.funcion, hora(i.entregado_en), hora(i.recibido_en)]),
+        Math.round((Number(i.cantidad) || 0) * 100) / 100, i.medida, i.funcion, hora(i.entregado_en), hora(i.recibido_en), hora(i.listo_recoger_en)]),
     })),
   };
   iniciarMotor(raw);
