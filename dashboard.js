@@ -350,19 +350,24 @@ class Component extends DCLogic {
       detail: (x.rojo ? plural(x.rojo, 'urgente', 'urgentes') + ' · ' : '') + (x.closed ? plural(x.closed, 'falla cerrada', 'fallas cerradas') + ' en el período, en promedio ' + hTxt(x.h / x.closed) + ' cada una' : 'sin fallas cerradas en el período')
     }));
 
-    // Órdenes por responsable: generadas y cerradas
-    const gen = {};
-    cur.ots.forEach((o) => { const x = gen[o.resp] = gen[o.resp] || { name: o.resp, g: 0, c: 0, h: 0 }; x.g++; if (o.end) { x.c++; x.h += (o.end - o.start) / H; } });
-    const gl = Object.values(gen).sort((a, b) => b.g - a.g || b.c - a.c || a.name.localeCompare(b.name));
-    const gmax = Math.max(1, ...gl.map((x) => x.g));
+    // Órdenes por responsable: generadas y cerradas (OT y, aparte, OS)
     const pctCol = (r) => (r >= 0.8 ? GRN_TXT : r >= 0.5 ? AMB_TXT : RED_DK);
-    const genRows = gl.map((x) => ({
-      name: x.name, area: areaDe(x.name), g: String(x.g), c: String(x.c), p: String(x.g - x.c), pColor: x.g - x.c ? RED_DK : '#5a6066',
-      wC: (x.c / gmax * 100).toFixed(1) + '%', wP: ((x.g - x.c) / gmax * 100).toFixed(1) + '%',
-      pct: fmt(x.c / x.g * 100, 0) + ' %', pctColor: pctCol(x.c / x.g), prom: x.c ? hTxt(x.h / x.c) : '—'
-    }));
-    const tg = gl.reduce((a, x) => a + x.g, 0), tc = gl.reduce((a, x) => a + x.c, 0), th = gl.reduce((a, x) => a + x.h, 0);
-    const genTot = { g: String(tg), c: String(tc), p: String(tg - tc), pColor: tg - tc ? RED_DK : '#5a6066', pct: tg ? fmt(tc / tg * 100, 0) + ' %' : '—', pctColor: tg ? pctCol(tc / tg) : '#5a6066', prom: tc ? hTxt(th / tc) : '—' };
+    const porResp = (items, ini, fin) => {
+      const gen = {};
+      items.forEach((o) => { const x = gen[o.resp] = gen[o.resp] || { name: o.resp, g: 0, c: 0, h: 0 }; x.g++; if (fin(o)) { x.c++; x.h += (fin(o) - ini(o)) / H; } });
+      const gl = Object.values(gen).sort((a, b) => b.g - a.g || b.c - a.c || a.name.localeCompare(b.name));
+      const gmax = Math.max(1, ...gl.map((x) => x.g));
+      const rows = gl.map((x) => ({
+        name: x.name, area: areaDe(x.name), g: String(x.g), c: String(x.c), p: String(x.g - x.c), pColor: x.g - x.c ? RED_DK : '#5a6066',
+        wC: (x.c / gmax * 100).toFixed(1) + '%', wP: ((x.g - x.c) / gmax * 100).toFixed(1) + '%',
+        pct: fmt(x.c / x.g * 100, 0) + ' %', pctColor: pctCol(x.c / x.g), prom: x.c ? hTxt(x.h / x.c) : '—'
+      }));
+      const tg = gl.reduce((a, x) => a + x.g, 0), tc = gl.reduce((a, x) => a + x.c, 0), th = gl.reduce((a, x) => a + x.h, 0);
+      const tot = { g: String(tg), c: String(tc), p: String(tg - tc), pColor: tg - tc ? RED_DK : '#5a6066', pct: tg ? fmt(tc / tg * 100, 0) + ' %' : '—', pctColor: tg ? pctCol(tc / tg) : '#5a6066', prom: tc ? hTxt(th / tc) : '—' };
+      return [rows, tot];
+    };
+    const [genRows, genTot] = porResp(cur.ots, (o) => o.start, (o) => o.end);
+    const [genOsRows, genOsTot] = porResp(osPer, (s) => s.t, (s) => s.end);
 
     // Órdenes por solicitante y prioridad
     const sg = {};
@@ -544,7 +549,7 @@ class Component extends DCLogic {
       bucketWord: daily ? 'día' : 'semana', buckets,
       carga, noCarga: carga.length === 0,
       slaOTRows: slaRows(slaOT, 'órdenes'), slaOSRows: slaRows(slaOS, 'solicitudes'),
-      genRows, genTot, noGen: genRows.length === 0,
+      genRows, genTot, noGen: genRows.length === 0, genOsRows, genOsTot, noGenOs: genOsRows.length === 0,
       solRows, solTot, noSol: solRows.length === 0,
       isHeat: tab === 'heat', isLine: tab === 'line',
       evoHeat: () => this.setState({ evo: 'heat' }), evoLine: () => this.setState({ evo: 'line' }),

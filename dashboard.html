@@ -421,6 +421,56 @@
 <p style="margin: 0; padding: 10px 18px 14px; font-size: 12px; color: #5a6066">Incluye todas las prioridades (urgentes, programables y preventivas) creadas en el período elegido. «Tarda en cerrar» es el promedio entre la creación y el cierre de las que ya se cerraron.</p>
 </section>
 
+<!-- 5b2. Órdenes de suministro por responsable: asignadas y cerradas -->
+<section style="background: #ffffff; border: 1px solid #e3e5e9; border-radius: 14px; overflow: hidden">
+<div style="padding: 14px 18px; border-bottom: 1px solid #e3e5e9; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+<div>
+<h2 style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 17px; letter-spacing: 0.5px; text-transform: uppercase">Órdenes de suministro por responsable</h2>
+<p style="margin: 3px 0 0; font-size: 13px; color: #5a6066">Cuántas Órdenes de Suministro se le asignaron a cada persona en el período y cuántas ya se cerraron.</p>
+</div>
+<div style="display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: #3d4248">
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 12px; border-radius: 3px; background: #1f8a5b"></span>Cerradas</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 14px; height: 12px; border-radius: 3px; background: #c9ced3"></span>Pendientes</span>
+</div>
+</div>
+<div style="overflow-x: auto">
+<table class="m-tarjetas" style="width: 100%; min-width: 860px; border-collapse: collapse; font-size: 13.5px">
+<thead>
+<tr>
+<th scope="col" style="background: #f5f6f7; color: #3d4248; text-align: left; font-weight: 600; font-size: 12px; padding: 10px 14px; border-bottom: 1px solid #d2d6db">Responsable</th>
+<th scope="col" style="background: #f5f6f7; color: #3d4248; text-align: right; font-weight: 600; font-size: 12px; padding: 10px 14px; border-bottom: 1px solid #d2d6db">Asignadas</th>
+<th scope="col" style="background: #f5f6f7; color: #3d4248; text-align: right; font-weight: 600; font-size: 12px; padding: 10px 14px; border-bottom: 1px solid #d2d6db">Cerradas</th>
+<th scope="col" style="background: #f5f6f7; color: #3d4248; text-align: right; font-weight: 600; font-size: 12px; padding: 10px 14px; border-bottom: 1px solid #d2d6db">Pendientes</th>
+<th scope="col" style="background: #f5f6f7; color: #3d4248; text-align: left; font-weight: 600; font-size: 12px; padding: 10px 14px; border-bottom: 1px solid #d2d6db; width: 34%">Avance de cierre</th>
+<th scope="col" style="background: #f5f6f7; color: #3d4248; text-align: right; font-weight: 600; font-size: 12px; padding: 10px 14px; border-bottom: 1px solid #d2d6db">Tarda en cerrar</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{genOsRows}}" as="g" hint-placeholder-count="6">
+<tr>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eef0f2"><div style="font-weight: 600">{{g.name}}</div><div style="font-size: 11.5px; color: #5a6066">{{g.area}}</div></td>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eef0f2; text-align: right; font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 600">{{g.g}}</td>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eef0f2; text-align: right; font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 600; color: #1f6b47">{{g.c}}</td>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eef0f2; text-align: right; font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 600; color: {{g.pColor}}">{{g.p}}</td>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eef0f2"><div style="display: flex; align-items: center; gap: 10px"><div style="flex: 1; display: flex; height: 14px; background: #f1f2f4; border-radius: 7px; overflow: hidden"><div style="background: #1f8a5b; width: {{g.wC}}"></div><div style="background: #c9ced3; width: {{g.wP}}"></div></div><span style="width: 48px; text-align: right; font-weight: 700; color: {{g.pctColor}}">{{g.pct}}</span></div></td>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eef0f2; text-align: right; white-space: nowrap; color: #3d4248">{{g.prom}}</td>
+</tr>
+</sc-for>
+<tr style="background: #f5f6f7">
+<td style="padding: 11px 14px; font-weight: 700">Total</td>
+<td style="padding: 11px 14px; text-align: right; font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 700">{{genOsTot.g}}</td>
+<td style="padding: 11px 14px; text-align: right; font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 700; color: #1f6b47">{{genOsTot.c}}</td>
+<td style="padding: 11px 14px; text-align: right; font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 700; color: {{genOsTot.pColor}}">{{genOsTot.p}}</td>
+<td style="padding: 11px 14px"><span style="font-weight: 700; color: {{genOsTot.pctColor}}">{{genOsTot.pct}} cerradas</span></td>
+<td style="padding: 11px 14px; text-align: right; white-space: nowrap; font-weight: 600">{{genOsTot.prom}}</td>
+</tr>
+</tbody>
+</table>
+</div>
+<sc-if value="{{noGenOs}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 12px 18px; font-size: 14px; color: #5a6066">No se generaron Órdenes de Suministro en este período.</p></sc-if>
+<p style="margin: 0; padding: 10px 18px 14px; font-size: 12px; color: #5a6066">Incluye todas las prioridades creadas en el período elegido. «Tarda en cerrar» es el promedio entre la creación y el cierre de las que ya se cerraron.</p>
+</section>
+
 <!-- 5c. Órdenes por solicitante y prioridad -->
 <section style="background: #ffffff; border: 1px solid #e3e5e9; border-radius: 14px; overflow: hidden">
 <div style="padding: 14px 18px; border-bottom: 1px solid #e3e5e9; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
