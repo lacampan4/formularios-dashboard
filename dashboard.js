@@ -604,7 +604,7 @@ class Component extends DCLogic {
       evoHelp: tab === 'heat' ? 'Fallas (rojas y amarillas) de cada máquina por mes. No depende del período elegido.' : 'Todas las órdenes de trabajo de cada máquina por mes. No depende del período elegido.',
       trendMonths: months.map((mo) => ({ label: mo.label })), trendRows, trendCols, trendNote, cellSel, closeCell: () => this.setState({ cell: null }),
       lineChips, lineTicks, lineMonths, lineSeries, lineAria,
-      osPend, noOsPend: osPend.length === 0, parts, osHist, noOsHist: osHist.length === 0, osDet, closeOs: () => this.setState({ osSel: null }),
+      osPend, noOsPend: osPend.length === 0, parts, osHist, noOsHist: osHist.length === 0, osDet, osHistOpen: !!st.osHist, osHistAria: String(!!st.osHist), osHistBorde: st.osHist ? '1px solid #e3e5e9' : '0', osHistFlecha: (st.osHist ? 'Ocultar ▴' : 'Ver ' + osHist.length + ' órdenes ▾'), toggleOsHist: () => this.setState({ osHist: !st.osHist }), closeOs: () => this.setState({ osSel: null }),
       horasLabel: horasDia + ' h al día, ' + diasSemana + ' días a la semana'
     };
   }

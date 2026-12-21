@@ -661,10 +661,14 @@
 
 <!-- 7b. Historial de Órdenes de Suministro: ítem por ítem, listo / entregado / recibido -->
 <section style="background: #ffffff; border: 1px solid #e3e5e9; border-radius: 14px; overflow: hidden">
-<div style="padding: 14px 18px; border-bottom: 1px solid #e3e5e9">
+<button type="button" onClick="{{toggleOsHist}}" aria-expanded="{{osHistAria}}" style="all: unset; box-sizing: border-box; width: 100%; cursor: pointer; padding: 14px 18px; border-bottom: {{osHistBorde}}; display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<div>
 <h2 style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 17px; letter-spacing: 0.5px; text-transform: uppercase">Historial de Órdenes de Suministro</h2>
-<p style="margin: 3px 0 0; font-size: 13px; color: #5a6066">Deslice la lista y toque el número de una orden para ver, ítem por ítem, cuándo quedó listo para recoger, cuándo se entregó y cuándo se recibió. Así se ve si la demora fue del responsable o de quien no pasó a recoger.</p>
+<p style="margin: 3px 0 0; font-size: 13px; color: #5a6066">Toque aquí para ver las órdenes. Luego toque el número de una orden para ver, ítem por ítem, cuándo quedó listo para recoger, cuándo se entregó y cuándo se recibió. Así se ve si la demora fue del responsable o de quien no pasó a recoger.</p>
 </div>
+<span aria-hidden="true" style="flex: none; font-size: 13px; font-weight: 600; color: #b00500; white-space: nowrap">{{osHistFlecha}}</span>
+</button>
+<sc-if value="{{osHistOpen}}" hint-placeholder-val="{{ false }}">
 <div id="osLista" style="overflow: auto; max-height: 440px">
 <table class="m-tarjetas" style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 13.5px">
 <thead>
@@ -732,6 +736,7 @@
 </table>
 </div>
 </div>
+</sc-if>
 </sc-if>
 </section>
 
