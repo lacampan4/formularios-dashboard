@@ -12,8 +12,9 @@ const DEF = {
   },
   OS: {
     nombre: "Orden de Suministro", tabla: "ordenes_suministro", conEstado: true,
-    lista: "id, numero, creado_en, prioridad, estado, area_solicitante, os_items(cantidad, cantidad_entregada)",
-    fila: (o) => ({ numero: o.numero, prioridad: o.prioridad, detalle: o.area_solicitante, estado: o.estado, parcial: entregaParcial(o) }),
+    lista: "id, numero, creado_en, prioridad, estado, area_solicitante, listo_recoger_en, os_items(cantidad, cantidad_entregada)",
+    fila: (o) => ({ numero: o.numero, prioridad: o.prioridad, detalle: o.area_solicitante, estado: o.estado,
+      parcial: entregaParcial(o) + (o.listo_recoger_en && o.estado !== "Cerrada" ? ' <span class="chip chip-listo">✓ Listo para entregar</span>' : "") }),
     detalle: "*, os_items(*, os_correcciones(*), os_entregas(*)), ordenes_trabajo!ordenes_suministro_ot_id_fkey(id, numero)",
   },
   ATS: {
@@ -40,6 +41,9 @@ const texto = (etq, v) => `<div class="dato dato-largo"><span>${esc(etq)}</span>
 const siNo = (v) => v === null || v === undefined ? "—" : v ? "Sí" : "No";
 const enlace = (tipo, id, txt) => `<a href="#${tipo}/${id}">${esc(txt)}</a>`;
 const enlaces = (tipo, lista, txt) => lista?.length ? lista.map((x) => enlace(tipo, x.id, txt(x))).join(", ") : "—";
+// "Listo" no es un estado de la tabla: es una OS sin cerrar marcada lista para recoger (sql/33)
+const porEstado = (q) => f.estado.value === "Listo" ? q.neq("estado", "Cerrada").not("listo_recoger_en", "is", null)
+  : f.estado.value ? q.eq("estado", f.estado.value) : q;
 const estado = (e) => `<span class="chip ${esc(e)}">${esc(e)}</span>`;
 const bloque = (n, icono, titulo, html) =>
   `<section class="card bloque"><h3 class="seccion"><span class="ico" data-icono="${icono}"></span>${n}. ${esc(titulo)}</h3>${html}</section>`;
@@ -236,8 +240,8 @@ const VISTA = {
       // El responsable marca toda la orden lista para recoger (sql/33; además del chulo por ítem, sql/46)
       // y la pone En proceso cuando empieza a gestionarla (sql/27)
       (trabaja(o) ? `<div class="acciones-fila no-imprimir" style="justify-content:flex-end;margin-top:12px">
-        <label class="check casilla-listo"><input type="checkbox" id="chkListo" data-os="${o.id}" data-numero="${esc(o.numero)}" ${o.listo_recoger_en ? "checked" : ""}>
-          Listo para recoger en almacén</label>
+        <button type="button" class="btn btn-sec" id="btnListo" data-os="${o.id}" data-numero="${esc(o.numero)}" ${o.listo_recoger_en ? "data-quitar" : ""}>
+          ${o.listo_recoger_en ? "Quitar listo para entregar" : "Marcar listo para entregar"}</button>
         ${o.estado === "Abierta" ? `<button type="button" class="btn btn-sec" id="btnEnProceso" data-os="${o.id}" data-numero="${esc(o.numero)}">Poner en proceso</button>` : ""}</div>` : "") +
       // Observaciones (sql/40): solo el responsable las escribe; los demás las leen
       obs(o, "os")) +
@@ -380,11 +384,10 @@ async function cargarLista() {
   const desde = new Date(f.desde.value + "T00:00").toISOString();
   const hasta = new Date(new Date(f.hasta.value + "T00:00").getTime() + 864e5).toISOString();
   // Estado existe en OT, OS y ATS: si se filtra por estado, el Permiso no aplica
-  const tipos = Object.keys(DEF).filter((t) => tiposPermitidos.includes(t) && (!f.formato.value || f.formato.value === t) && (!f.estado.value || DEF[t].conEstado));
+  const tipos = Object.keys(DEF).filter((t) => tiposPermitidos.includes(t) && (!f.formato.value || f.formato.value === t) && (!f.estado.value || DEF[t].conEstado) && (f.estado.value !== "Listo" || t === "OS"));
   const res = await Promise.all(tipos.map((t) => {
     let q = suyos(t, db.from(DEF[t].tabla).select(DEF[t].lista)).gte("creado_en", desde).lt("creado_en", hasta).order("creado_en", { ascending: false }).limit(500);
-    if (f.estado.value) q = q.eq("estado", f.estado.value);
-    return q;
+    return porEstado(q);
   }));
   const error = res.find((r) => r.error)?.error;
   if (error) return aviso("No se pudo cargar la lista: " + error.message, true);
@@ -541,14 +544,6 @@ $("detalle").onchange = async (e) => {
     aviso(cl.checked ? "Ítem listo para recoger en almacén" : "El ítem ya no está listo para recoger");
     return recargar();
   }
-  const co = e.target.closest("#chkListo");
-  if (co) {
-    co.disabled = true;
-    const { error } = await db.rpc("marcar_listo_recoger", { os: Number(co.dataset.os), listo: co.checked });
-    if (error) { co.checked = !co.checked; co.disabled = false; return aviso(error.message, true); }
-    aviso(co.checked ? `${co.dataset.numero} lista para recoger en almacén` : `${co.dataset.numero} ya no está lista para recoger`);
-    return recargar();
-  }
   if (e.target.closest("#requisitos")) $("btnGuardarRequisitos").hidden = casillas().every((c) => c.checked === c.defaultChecked);
 };
 $("detalle").onclick = async (e) => {
@@ -623,6 +618,15 @@ $("detalle").onclick = async (e) => {
     aviso("Observaciones guardadas");
     return recargar();
   }
+  const bl = e.target.closest("#btnListo");
+  if (bl) {
+    const listo = !("quitar" in bl.dataset);
+    bl.disabled = true;
+    const { error } = await db.rpc("marcar_listo_recoger", { os: Number(bl.dataset.os), listo });
+    if (error) { bl.disabled = false; return aviso(error.message, true); }
+    aviso(listo ? `${bl.dataset.numero} lista para entregar` : `${bl.dataset.numero} ya no está lista para entregar`);
+    return recargar();
+  }
   const ep = e.target.closest("#btnEnProceso");
   if (ep) {
     ep.disabled = true;
@@ -684,9 +688,9 @@ $("btnExcel").onclick = async () => {
     // Mismos filtros que la lista; con formato ATS o Permiso se bajan las dos hojas
     const filtrar = (q) => {
       q = q.gte("creado_en", desde).lt("creado_en", hasta).order("creado_en").limit(10000);
-      return f.estado.value ? q.eq("estado", f.estado.value) : q;
+      return porEstado(q);
     };
-    const conOT = f.formato.value !== "OS", conOS = f.formato.value !== "OT";
+    const conOT = f.formato.value !== "OS" && f.estado.value !== "Listo", conOS = f.formato.value !== "OT";
     const buscar = f.buscar.value.trim().toLowerCase();
     const busca = (...t) => !buscar || t.join(" ").toLowerCase().includes(buscar);
     const ninguna = { data: [] };
