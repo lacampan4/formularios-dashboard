@@ -24,7 +24,7 @@
   <main id="vistaApp" class="container pm hidden">
     <div class="page-head pm-cab">
       <span class="ico ico-lg" data-icono="calendario"></span>
-      <div><h2>Programa de mantenimiento</h2><p class="mono" id="pmSub">01-07-26 al 30-06-27</p></div>
+      <div><h2>Programa de mantenimiento</h2><p class="mono" id="pmSub"></p></div>
       <div class="pm-botones">
         <button type="button" class="btn btn-sec btn-ico" id="btnCsv"><span class="ico" data-icono="descargar"></span>CSV filtrado</button>
         <button type="button" class="btn btn-sec btn-ico" id="btnResumen"><span class="ico" data-icono="descargar"></span>Resumen</button>
@@ -36,6 +36,7 @@
 
     <form class="card pm-filtros" id="pmFiltros" onsubmit="return false">
       <label class="pm-buscar"><span class="ico" data-icono="buscar"></span><input name="q" type="search" placeholder="Buscar descripción, máquina..." aria-label="Buscar"></label>
+      <label class="pm-filtro"><span>Año</span><select name="anio"></select></label>
       <label class="pm-filtro"><span>Mes</span><select name="mes"></select></label>
       <label class="pm-filtro"><span>Resp.</span><select name="resp"></select></label>
       <label class="pm-filtro"><span>Máquina</span><select name="maq"></select></label>
@@ -86,6 +87,7 @@
         <label class="campo"><span>Grupo</span><select name="grupo"><option>F.V.</option><option>E.A.</option></select></label>
         <label class="campo" id="campoCumpl"><span>Cumplimiento <b id="valCumpl">0%</b></span><input type="range" name="cumplimiento" min="0" max="100" value="0"></label>
       </div>
+      <label class="campo"><span>Orden de trabajo relacionada (opcional)</span><select name="ot_id"></select></label>
       <div class="acciones">
         <button type="button" class="btn btn-sec" id="btnCancelar">Cancelar</button>
         <button class="btn btn-red" id="btnGuardarTarea" value="ok">Crear tarea</button>

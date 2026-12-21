@@ -961,4 +961,18 @@ await comoUsuario();   // quien la pidió ya no firma; y el admin que no es resp
 await assert.rejects(db.query("select firmar_item($1, 'recibe')", [a58]), /ya está cerrada/);
 await assert.rejects(db.query("select cerrar_os($1)", [os58b]), /Solo el responsable/);
 await db.exec(`reset role; update usuarios set rol = 'produccion' where id = '${PROD}'`);
+// Programa con OT relacionada (59); arregla el mes de las tareas a las que se les cambió la fecha
+await db.exec(`update programa_mantenimiento set fecha_ini = '2027-02-10' where id = ${pm}`);   // quedó con mes JULIO
+const porAntes = await val("select actualizado_por::text from programa_mantenimiento where id = $1", [pm]);
+await db.exec(readFileSync(`${dir}/59_programa_ot.sql`, "utf8"));
+await db.exec(readFileSync(`${dir}/59_programa_ot.sql`, "utf8"));   // se puede volver a ejecutar
+assert.deepEqual((await db.query("select mes, actualizado_por::text por from programa_mantenimiento where id = $1", [pm])).rows[0], { mes: "FEBRERO", por: porAntes });
+await comoUsuario(PROD);   // Mantenimiento: liga y quita la OT
+await db.query("update programa_mantenimiento set ot_id = $2 where id = $1", [pm, ot56]);
+assert.equal(await val("select ot_id from programa_mantenimiento where id = $1", [pm]), ot56);
+const conOt = await val("insert into programa_mantenimiento (mes, grupo, descripcion, responsable, fecha_ini, ot_id) values ('MARZO', 'F.V.', 'Con OT', 'Fredy Verdugo', '2028-03-01', $1) returning id", [ot56]);
+await assert.rejects(db.query("update programa_mantenimiento set ot_id = 999999 where id = $1", [pm]), /foreign key/);   // solo OT que existan
+await db.query("update programa_mantenimiento set ot_id = null where id = $1", [pm]);
+await db.query("delete from programa_mantenimiento where id = $1", [conOt]);
+await db.exec("reset role");
 console.log("OK: todas las pruebas del esquema pasaron");
